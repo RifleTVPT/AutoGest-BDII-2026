@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="pt">
+
+<head>
+    <meta charset="UTF-8">
+    <title>{% block title %}AutoGest{% endblock %}</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            background: #f4f6f9;
+        }
+
+        header {
+            background: #1a252f;
+            color: white;
+            padding: 15px 30px;
+        }
+
+        nav {
+            background: #2c3e50;
+            padding: 10px 30px;
+        }
+
+        nav a {
+            color: white;
+            text-decoration: none;
+            margin-right: 20px;
+            font-weight: bold;
+        }
+
+        main {
+            padding: 30px;
+        }
+
+        .hero {
+            background: white;
+            padding: 20px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        table,
+        th,
+        td {
+            border: 1px solid #ccc;
+        }
+
+        th,
+        td {
+            padding: 10px;
+            text-align: left;
+        }
+
+        th {
+            background: #e9ecef;
+        }
+
+        .btn {
+            background: #27ae60;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1>AutoGest — Gestão Auto</h1>
+    </header>
+    <nav>
+        <a href="{% url 'index' %}">Início</a>
+        <a href="{% url 'clientes' %}">Clientes</a>
+        <a href="{% url 'veiculos' %}">Veículos</a>
+    </nav>
+    <main>{% block content %}{% endblock %}</main>
+</body>
+
+</html>
