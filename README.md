@@ -19,8 +19,8 @@ O **AutoGest** é uma aplicação web desenvolvida em **Django (MTV)** que permi
 2. **Oficina Mecânica:** Agendamento de reparações/revisões, controlo de quilometragens e abate automático de stock de peças.
 3. **Centro de Tuning & Performance:** Fichas técnicas de modificação (*Stage 1, Stage 2*), registos de dinamómetro e venda de kits de performance.
 
-A arquitetura assenta numa **Persistência Híbrida (*Polyglot Persistence*)**:
-* **PostgreSQL:** Para transações financeiras, inventário e dados contratuais (100% abstraído em Django via *Stored Procedures* e *Views*).
+A arquitetura assenta numa **Persistência Híbrida**:
+* **PostgreSQL:** Para transações financeiras, inventário e dados contratuais (100% abstraído em Django via Procedimentos Armazenados e Views).
 * **MongoDB:** Para armazenamento desnormalizado de relatórios de dinamómetro, *snapshots* de faturas em JSON, métricas do *dashboard* e avaliações dos clientes.
 
 ---
