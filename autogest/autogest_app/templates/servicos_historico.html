@@ -1,0 +1,45 @@
+{% extends "base_generic.html" %}
+{% block content %}
+<div class="section-heading">
+    <a href="{% url 'servicos' %}" style="color: var(--accent); text-decoration: none; font-weight: 600;">&larr; Voltar à Oficina</a>
+    <h2 style="margin-top: 0.75rem;">Histórico de serviços concluídos</h2>
+    <p>Intervenções terminadas, com quilometragem e trabalho realizado.</p>
+</div>
+<div class="card">
+    <p class="muted-copy">Os registos de demonstração estão assinalados e não são dados da base de dados.</p>
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr><th>ID</th><th>Cliente</th><th>Veículo</th><th>Tipo</th><th>Estado</th><th>KM</th><th>Trabalho realizado</th></tr>
+            </thead>
+            <tbody>
+                {% for s in servicos %}
+                <tr>
+                    <td>#{{ s.0 }}</td>
+                    <td>Cliente #{{ s.5 }}</td>
+                    <td>Veículo #{{ s.4 }}</td>
+                    <td>{{ s.2 }}</td>
+                    <td>{{ s.3 }}</td>
+                    <td>{{ s.1 }} km</td>
+                    <td>{{ s.6 }}</td>
+                </tr>
+                {% endfor %}
+                {% for item in servicos_concluidos_demo %}
+                <tr>
+                    <td>#{{ item.id }} <span class="muted-copy">(demo)</span></td>
+                    <td>Cliente #{{ item.cliente_id }}</td>
+                    <td>{{ item.veiculo }}</td>
+                    <td>{{ item.tipo }}</td>
+                    <td>Concluído</td>
+                    <td>{{ item.km }} km</td>
+                    <td>{{ item.detalhes }}</td>
+                </tr>
+                {% endfor %}
+                {% if not servicos and not servicos_concluidos_demo %}
+                <tr><td colspan="7" style="text-align: center; color: var(--text-muted); padding: 2rem;">Ainda não existem serviços concluídos.</td></tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

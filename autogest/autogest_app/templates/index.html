@@ -1,20 +1,219 @@
 {% extends "base_generic.html" %}
+{% load static %}
 
-{% block title %}AutoGest — Dashboard{% endblock %}
+{% block title %}AutoGest — Início{% endblock %}
+
+{% block extra_css %}
+<style>
+    .hero-showcase {
+        position: relative;
+        min-height: 460px;
+        border-radius: var(--radius);
+        border: 1px solid var(--border-subtle);
+        overflow: hidden;
+        box-shadow: var(--shadow-card);
+        display: flex;
+        align-items: center;
+        padding: 3.5rem 2.5rem;
+        margin-bottom: 2rem;
+        background:
+            linear-gradient(95deg, rgba(7, 11, 20, 0.94) 0%, rgba(7, 11, 20, 0.74) 55%, rgba(7, 11, 20, 0.35) 100%),
+            url("https://images.unsplash.com/photo-1503736334956-4c8f8e92946d?auto=format&fit=crop&w=2070&q=90") center/cover no-repeat;
+    }
+
+    .hero-box {
+        max-width: 720px;
+        position: relative;
+        z-index: 2;
+    }
+
+    .hero-tag {
+        display: inline-block;
+        background: var(--accent-glow);
+        color: var(--accent);
+        border: 1px solid rgba(249, 115, 22, 0.4);
+        padding: 0.32rem 0.85rem;
+        border-radius: 999px;
+        font-size: 0.76rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        margin-bottom: 1rem;
+    }
+
+    .hero-box h2 {
+        font-size: 2.7rem;
+        font-weight: 800;
+        line-height: 1.12;
+        color: #ffffff;
+        margin-bottom: 1rem;
+    }
+
+    .hero-box h2 span {
+        color: var(--accent);
+    }
+
+    .hero-box p {
+        color: #cbd5e1;
+        font-size: 1.05rem;
+        margin-bottom: 1.8rem;
+    }
+
+    .hero-btns {
+        display: flex;
+        gap: 0.85rem;
+        flex-wrap: wrap;
+    }
+
+    .media-cards {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1.5rem;
+    }
+
+    @media (max-width: 980px) {
+        .media-cards {
+            grid-template-columns: 1fr;
+        }
+
+        .hero-box h2 {
+            font-size: 2rem;
+        }
+    }
+
+    .media-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius);
+        overflow: hidden;
+        box-shadow: var(--shadow-card);
+        display: flex;
+        flex-direction: column;
+        transition: transform 0.25s ease, border-color 0.25s ease;
+    }
+
+    .media-card:hover {
+        transform: translateY(-4px);
+        border-color: rgba(249, 115, 22, 0.45);
+    }
+
+    .media-img-box {
+        height: 230px;
+        width: 100%;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .media-img-box img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+
+    .media-chip {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        background: rgba(7, 11, 20, 0.86);
+        color: #f8fafc;
+        border: 1px solid var(--border-subtle);
+        padding: 0.25rem 0.7rem;
+        border-radius: 999px;
+        font-size: 0.74rem;
+        font-weight: 700;
+    }
+
+    .media-content {
+        padding: 1.35rem;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+
+    .media-content h3 {
+        font-size: 1.12rem;
+        margin-bottom: 0.45rem;
+    }
+
+    .media-content p {
+        color: var(--text-sub);
+        font-size: 0.9rem;
+        margin-bottom: 1rem;
+    }
+
+    .media-link {
+        color: var(--accent);
+        font-weight: 700;
+        text-decoration: none;
+        font-size: 0.9rem;
+    }
+
+    .media-link:hover {
+        text-decoration: underline;
+    }
+</style>
+{% endblock %}
 
 {% block content %}
-<div class="hero">
-    <h2>Bem-vindo ao AutoGest</h2>
-    <p>Esta aplicação apoia a gestão integrada do stand de vendas, oficina mecânica e projetos de personalização e
-        tuning auto.</p>
-    <p>Utilize o menu superior para aceder ao registo de clientes e à gestão do parque de veículos.</p>
-</div>
+<section class="hero-showcase">
+    <div class="hero-box">
+        <span class="hero-tag">AutoGest • Stand, Oficina &amp; Tuning</span>
+        <h2>Potência, <span>Oficina</span> e Cultura Automóvel</h2>
+        <p>
+            Gestão centralizada de viaturas, serviços de revisão e reparação, projetos de tuning com registo NoSQL
+            e controlo completo de stock e faturação.
+        </p>
+        <div class="hero-btns">
+            <a href="{% url 'servicos' %}" class="btn-primary">Agendar / Ver Oficina</a>
+            <a href="{% url 'tuning' %}" class="btn-ghost">Galeria &amp; Projetos Tuning</a>
+            <a href="{% url 'veiculos' %}" class="btn-ghost">Parque de Veículos</a>
+        </div>
+    </div>
+</section>
 
-<div class="hero">
-    <h3>Módulos Ativos</h3>
-    <ul>
-        <li><strong>Gestão de Clientes:</strong> Registo e consulta de compradores e utentes da oficina.</li>
-        <li><strong>Gestão de Veículos:</strong> Parque de viaturas do stand e garagem de clientes.</li>
-    </ul>
-</div>
+<section class="media-cards">
+    <article class="media-card">
+        <div class="media-img-box">
+            <img src="{% static 'autogest_app/images/inicio-oficina.png' %}" alt="Oficina especializada">
+            <span class="media-chip">Drift &amp; Pista</span>
+        </div>
+        <div class="media-content">
+            <div>
+                <h3>Provas de Drift &amp; Pista</h3>
+                <p>Preparações de chassis, direção, travagem e afinação dinâmica para eventos e pista.</p>
+            </div>
+            <a href="{% url 'tuning' %}" class="media-link">Explorar projetos &rarr;</a>
+        </div>
+    </article>
+
+    <article class="media-card">
+        <div class="media-img-box">
+            <img src="{% static 'autogest_app/images/inicio-drift-publico.png' %}" alt="Encontro de carros tuning e modificados">
+            <span class="media-chip">Tuning &amp; Encontros</span>
+        </div>
+        <div class="media-content">
+            <div>
+                <h3>Encontros &amp; Carros Tuning</h3>
+                <p>Registo detalhado de modificações estéticas, mapas de potência e histórico técnico no MongoDB.</p>
+            </div>
+            <a href="{% url 'tuning' %}" class="media-link">Abrir módulo tuning &rarr;</a>
+        </div>
+    </article>
+
+    <article class="media-card">
+        <div class="media-img-box">
+            <img src="{% static 'autogest_app/images/inicio-drift-rally.png' %}" alt="Oficina ampla com viaturas exclusivas">
+            <span class="media-chip">Oficina Exclusiva</span>
+        </div>
+        <div class="media-content">
+            <div>
+                <h3>Oficina de Alta Precisão</h3>
+                <p>Revisões, reparações mecânicas, alocação de peças do inventário e acompanhamento por data.</p>
+            </div>
+            <a href="{% url 'servicos' %}" class="media-link">Gerir oficina &rarr;</a>
+        </div>
+    </article>
+</section>
 {% endblock %}

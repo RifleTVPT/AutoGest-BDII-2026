@@ -1,52 +1,97 @@
 {% extends "base_generic.html" %}
-
 {% block content %}
-<div class="hero">
-    <h2>Registar Novo Veículo</h2>
+<section class="hero-banner vehicle-hero"
+    style="background-image: url('https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1800&q=85');">
+    <div class="hero-copy">
+        <p class="hero-kicker">Parque automóvel</p>
+        <h2>Cada viatura, com a sua história.</h2>
+        <p>Consulta e organiza o teu parque: identificação, estado e proprietário num só lugar.</p>
+    </div>
+</section>
+
+<!-- Alternância Vista Simples vs. Vista Materializada (Ficha 10) -->
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+        <div>
+            <h3>Relatório Agregado do Parque por Marca</h3>
+            <p style="color: var(--text-sub); font-size: 0.88rem;">
+                Modo atual:
+                <strong>
+                    {% if modo_vista == 'materializada' %}
+                    Vista Materializada (mv_relatorio_veiculos_por_marca)
+                    {% else %}
+                    Vista Simples (vw_relatorio_veiculos_por_marca)
+                    {% endif %}
+                </strong>
+                — Tempo de execução: <span style="color: var(--accent); font-weight: 800;">{{ relatorio_marca.tempo_ms }} ms</span>
+            </p>
+        </div>
+        <div style="display: flex; gap: 0.6rem;">
+            <a href="?vista=normal" class="btn-ghost">Usar Vista Normal</a>
+            <a href="?vista=materializada" class="btn-primary">Usar Vista Materializada</a>
+        </div>
+    </div>
+</div>
+
+<!-- Formulário de Registo de Veículos (Create) -->
+<div class="card">
+    <h2>Registar Novo Veículo no Parque</h2>
     <form method="post">
         {% csrf_token %}
-        {{ form.as_p }}
-        <button type="submit" class="btn">Registar Veículo</button>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem;">
+            {{ form.as_p }}
+        </div>
+        <button type="submit" class="btn" style="margin-top: 1.5rem;">Registar Veículo</button>
     </form>
 </div>
 
-<div class="hero">
-    <h2>Parque de Veículos Registados</h2>
-    <table>
-        <thead>
-            <tr>
-                <th>ID</th>
-                <th>Matrícula</th>
-                <th>VIN</th>
-                <th>Marca</th>
-                <th>Modelo</th>
-                <th>Ano</th>
-                <th>Combustível</th>
-                <th>Preço Venda</th>
-                <th>Estado</th>
-                <th>Proprietário</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for veiculo in veiculos %}
-            <tr>
-                <td>{{ veiculo.0 }}</td>
-                <td>{{ veiculo.1 }}</td>
-                <td>{{ veiculo.2 }}</td>
-                <td>{{ veiculo.3 }}</td>
-                <td>{{ veiculo.4 }}</td>
-                <td>{{ veiculo.5 }}</td>
-                <td>{{ veiculo.6 }}</td>
-                <td>{% if veiculo.7 %}{{ veiculo.7 }} €{% else %}-{% endif %}</td>
-                <td>{{ veiculo.8 }}</td>
-                <td>{{ veiculo.9 }}</td>
-            </tr>
-            {% empty %}
-            <tr>
-                <td colspan="10">Nenhum veículo registado.</td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+<!-- Tabela de Listagem e Remoção (Read & Delete) -->
+<div class="card">
+    <h2>Parque de Veículos Ativos</h2>
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Matrícula</th>
+                    <th>VIN</th>
+                    <th>Marca/Modelo</th>
+                    <th>Ano</th>
+                    <th>Combustível</th>
+                    <th>Preço</th>
+                    <th>Estado</th>
+                    <th>Proprietário</th>
+                    <th>Ações</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for veiculo in veiculos %}
+                <tr>
+                    <td>#{{ veiculo.0 }}</td>
+                    <td><code>{{ veiculo.1 }}</code></td>
+                    <td style="font-size: 0.85rem; color: var(--text-muted);">{{ veiculo.2 }}</td>
+                    <td><strong>{{ veiculo.3 }}</strong> {{ veiculo.4 }}</td>
+                    <td>{{ veiculo.5 }}</td>
+                    <td>{{ veiculo.6 }}</td>
+                    <td><span style="color: var(--success); font-weight: 600;">{% if veiculo.7 %}{{ veiculo.7 }} €{% else %}-{% endif %}</span></td>
+                    <td><span style="background: rgba(249, 115, 22, 0.1); color: var(--accent); padding: 0.25rem 0.5rem; border-radius: 6px; font-size: 0.85rem; font-weight: 600;">{{ veiculo.8 }}</span></td>
+                    <td>{{ veiculo.9 }}</td>
+                    <td>
+                        <form method="post" action="{% url 'eliminar_veiculo' veiculo.0 %}"
+                            onsubmit="return confirm('Pretende mesmo remover este veículo do parque?');">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-danger"
+                                style="padding: 0.3rem 0.6rem; font-size: 0.8rem;">Remover</button>
+                        </form>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="10" style="text-align: center; color: var(--text-muted); padding: 2rem;">Nenhum veículo registado no parque.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
 </div>
 {% endblock %}

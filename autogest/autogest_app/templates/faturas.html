@@ -1,0 +1,28 @@
+{% extends "base_generic.html" %}
+{% block content %}
+<div class="card invoice-guide">
+    <h2>Como obter uma fatura?</h2>
+    <p class="muted-copy">Neste momento, esta página apenas consulta as faturas já existentes. Ainda não há no site um botão ou formulário para emitir uma nova fatura.</p>
+    <div class="invoice-steps">
+        <div class="invoice-step"><strong>1. Registar</strong><span class="muted-copy">Criar o cliente e associar-lhe o veículo.</span></div>
+        <div class="invoice-step"><strong>2. Registar o serviço</strong><span class="muted-copy">Agendar e realizar a intervenção na oficina.</span></div>
+        <div class="invoice-step"><strong>3. Emitir</strong><span class="muted-copy">Falta ligar a emissão da fatura ao serviço e aos respetivos valores nesta aplicação.</span></div>
+    </div>
+    <p class="muted-copy" style="margin-top: 1rem;">A base de dados tem a rotina <code>inserir_fatura_cliente</code>, que recebe cliente, serviço, veículo e valor total. Porém, a aplicação ainda não a chama: não há emissão automática, cálculo das linhas nem criação de documento PDF. Para emitir faturas pelo site, falta construir esse fluxo e calcular o total do serviço.</p>
+</div>
+<div class="card">
+    <h2>Faturas registadas</h2>
+    <div class="table-responsive">
+        <table>
+            <thead><tr><th>ID Fatura</th><th>Data de Emissão</th><th>Valor Total</th><th>ID Cliente</th></tr></thead>
+            <tbody>
+                {% for f in faturas %}
+                <tr><td>#{{ f.0 }}</td><td>{{ f.1 }}</td><td><strong style="color:var(--success);">{{ f.2 }} €</strong></td><td>{{ f.3 }}</td></tr>
+                {% empty %}
+                <tr><td colspan="4" style="text-align:center; color:var(--text-muted);">Nenhuma fatura emitida.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

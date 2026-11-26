@@ -1,0 +1,59 @@
+{% extends "base_generic.html" %}
+{% load static %}
+{% block title %}AutoGest — Pedido de Projeto Tuning{% endblock %}
+{% block extra_css %}
+<style>
+    .tuning-request-page { position: relative; isolation: isolate; overflow: hidden; min-height: 700px; padding: clamp(1.25rem, 5vw, 4rem); border-radius: 24px; background: linear-gradient(120deg, rgba(15, 23, 42, 0.92), rgba(15, 23, 42, 0.6)), url("{% static 'autogest_app/images/gtr-depois.png' %}") center 48% / cover no-repeat; }
+    .tuning-request-page::before { position: absolute; z-index: -1; inset: 0; background: radial-gradient(circle at 85% 12%, rgba(249, 115, 22, 0.25), transparent 30%); content: ""; }
+    .tuning-request-wrap { width: min(100%, 900px); margin: 0 auto; }
+    .tuning-request-back { display: inline-flex; align-items: center; gap: 0.5rem; margin-bottom: 1.25rem; color: #fff; font-weight: 600; text-decoration: none; }
+    .tuning-request-back:hover { color: #fdba74; }
+    .tuning-request-card { padding: clamp(1.5rem, 4vw, 3rem); border: 1px solid rgba(255, 255, 255, 0.72); border-radius: 20px; background: rgba(255, 255, 255, 0.97); box-shadow: 0 30px 90px rgba(2, 6, 23, 0.42); backdrop-filter: blur(12px); }
+    .tuning-request-heading { margin-bottom: 2rem; }
+    .tuning-request-kicker { color: var(--accent); font-size: 0.76rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
+    .tuning-request-heading h1 { margin: 0.4rem 0 0.6rem; color: var(--primary); font-size: clamp(1.8rem, 4vw, 2.7rem); line-height: 1.15; }
+    .tuning-request-heading p { max-width: 650px; color: var(--text-muted); }
+    .tuning-request-steps { display: flex; gap: 0.6rem; margin-top: 1.25rem; }
+    .tuning-request-steps span { width: 42px; height: 4px; border-radius: 999px; background: #e2e8f0; }
+    .tuning-request-steps span:first-child { background: var(--accent); }
+    .tuning-request-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.25rem; }
+    .tuning-request-fields p:has(textarea) { grid-column: 1 / -1; }
+    .tuning-request-fields textarea { min-height: 145px; resize: vertical; }
+    .tuning-request-fields input, .tuning-request-fields select, .tuning-request-fields textarea { background-color: #f8fafc; }
+    .tuning-request-note { display: flex; gap: 0.75rem; margin-top: 1rem; padding: 0.9rem 1rem; border-radius: 10px; background: #fff7ed; color: #9a3412; font-size: 0.9rem; }
+    .tuning-request-submit { width: 100%; margin-top: 1.5rem; padding-block: 0.95rem; }
+    @media (max-width: 640px) {
+        .tuning-request-page { min-height: auto; padding: 1rem; border-radius: 16px; }
+        .tuning-request-fields { grid-template-columns: minmax(0, 1fr); }
+        .tuning-request-fields p:has(textarea) { grid-column: auto; }
+    }
+</style>
+{% endblock %}
+{% block content %}
+<section class="tuning-request-page">
+    <div class="tuning-request-wrap">
+        <a href="{% url 'tuning' %}" class="tuning-request-back">&larr; Voltar à galeria</a>
+        <div class="tuning-request-card">
+            <header class="tuning-request-heading">
+                <span class="tuning-request-kicker">AutoGest · Projeto personalizado</span>
+                <h1>Descreve a tua ideia</h1>
+                <p>Partilha o veículo, os teus objetivos e as alterações que tens em mente. A equipa técnica irá analisar a viabilidade e entrar em contacto contigo.</p>
+                <div class="tuning-request-steps" aria-label="Etapa 1 de 2">
+                    <span></span><span></span>
+                </div>
+            </header>
+            <form method="post">
+                {% csrf_token %}
+                <div class="tuning-request-fields">
+                    {{ form.as_p }}
+                </div>
+                <div class="tuning-request-note">
+                    <span aria-hidden="true">ⓘ</span>
+                    <span>O pedido será registado como pendente até ser avaliado por um colaborador.</span>
+                </div>
+                <button type="submit" class="btn tuning-request-submit">Enviar ideia para análise</button>
+            </form>
+        </div>
+    </div>
+</section>
+{% endblock %}

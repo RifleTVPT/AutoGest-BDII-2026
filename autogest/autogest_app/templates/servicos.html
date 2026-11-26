@@ -1,0 +1,268 @@
+{% extends "base_generic.html" %}
+
+{% block title %}AutoGest — Oficina{% endblock %}
+
+{% block extra_css %}
+<style>
+    .oficina-grid {
+        display: grid;
+        grid-template-columns: 370px 1fr;
+        gap: 1.75rem;
+        align-items: start;
+    }
+
+    @media (max-width: 1020px) {
+        .oficina-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .sidebar-card {
+        position: sticky;
+        top: 4.8rem;
+    }
+
+    .right-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        flex-wrap: wrap;
+        margin-bottom: 1.25rem;
+    }
+
+    .menu-buttons {
+        display: flex;
+        gap: 0.65rem;
+        flex-wrap: wrap;
+    }
+
+    .menu-toggle-btn {
+        background: var(--bg-card-2);
+        color: var(--text-sub);
+        border: 1px solid var(--border-subtle);
+        border-radius: 10px;
+        padding: 0.68rem 1.15rem;
+        font-size: 0.88rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .menu-toggle-btn:hover {
+        color: var(--text-main);
+        border-color: rgba(249, 115, 22, 0.45);
+    }
+
+    .menu-toggle-btn.active {
+        background: var(--accent);
+        color: #ffffff;
+        border-color: var(--accent);
+    }
+
+    .status-pill {
+        display: inline-block;
+        padding: 0.24rem 0.65rem;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        background: var(--accent-glow);
+        color: var(--accent);
+    }
+
+    .status-done {
+        display: inline-block;
+        padding: 0.24rem 0.65rem;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        background: rgba(34, 197, 94, 0.16);
+        color: #4ade80;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="oficina-grid">
+    <aside class="panel sidebar-card" id="agendar-card">
+        <h2>Agendar Serviço</h2>
+        <p style="color: var(--text-sub); font-size: 0.86rem; margin-bottom: 1.15rem;">
+            Escolha <strong>Revisão</strong>, <strong>Reparação</strong> ou <strong>Projeto Tuning</strong>.
+            Se escolher <em>Projeto Tuning</em>, segue direto para a página de Tuning.
+        </p>
+
+        <form method="post" action="{% url 'servicos' %}" id="formServicoOficina" data-form-name="servicoForm">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button type="submit" class="btn-primary" id="btnAgendarSubmit" style="width: 100%; margin-top: 0.6rem;">
+                Agendar Serviço
+            </button>
+        </form>
+    </aside>
+
+    <div>
+        <div class="panel">
+            <div class="right-header">
+                <div>
+                    <h2 style="margin-bottom: 0.2rem;">Gestão de Serviços da Oficina</h2>
+                    <p style="color: var(--text-sub); font-size: 0.88rem;">
+                        Alterne entre os serviços registados por data e os concluídos no último mês.
+                    </p>
+                </div>
+
+                <div class="menu-buttons">
+                    <a href="{% url 'servicos_registados' %}" class="menu-toggle-btn">Serviços registados</a>
+                    <a href="{% url 'servicos_historico' %}" class="menu-toggle-btn">Histórico de serviços concluídos</a>
+                    <button type="button" class="menu-toggle-btn active" id="tabRegistados" onclick="alternarMenu('registados')">
+                        Serviços Registados (Por Data)
+                    </button>
+                    <button type="button" class="menu-toggle-btn" id="tabConcluidos" onclick="alternarMenu('concluidos')">
+                        Concluídos no Último Mês
+                    </button>
+                    <a href="#agendar-card" class="btn-ghost" onclick="irParaAgendar(event)">
+                        Agendar
+                    </a>
+                </div>
+            </div>
+
+            <div id="secao-registados">
+                <h3>Serviços Registados (Ordenados por Data)</h3>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Data</th>
+                                <th>KM Entrada</th>
+                                <th>Tipo</th>
+                                <th>Estado</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for s in servicos %}
+                            <tr>
+                                <td><strong>#{{ s.0 }}</strong></td>
+                                <td>{% if s.5 %}{{ s.5 }}{% else %}ID #{{ s.0 }}{% endif %}</td>
+                                <td>{{ s.1 }} km</td>
+                                <td><strong>{{ s.2 }}</strong></td>
+                                <td>
+                                    {% if s.3 == "Concluído" or s.3 == "Concluido" %}
+                                        <span class="status-done">{{ s.3 }}</span>
+                                    {% else %}
+                                        <span class="status-pill">{{ s.3 }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <a href="{% url 'detalhe_servico' s.0 %}" style="color: var(--accent); font-weight: 700; text-decoration: none;">
+                                        Detalhe &amp; Peças
+                                    </a>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="6" style="text-align: center; color: var(--text-sub); padding: 2rem;">
+                                    Nenhum serviço registado. Preencha o formulário à esquerda para agendar.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="secao-concluidos" style="display: none;">
+                <h3>Serviços Concluídos no Último Mês</h3>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Data</th>
+                                <th>KM Entrada</th>
+                                <th>Tipo</th>
+                                <th>Estado</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for s in servicos_concluidos_ultimo_mes %}
+                            <tr>
+                                <td><strong>#{{ s.0 }}</strong></td>
+                                <td>{% if s.5 %}{{ s.5 }}{% else %}Recente{% endif %}</td>
+                                <td>{{ s.1 }} km</td>
+                                <td><strong>{{ s.2 }}</strong></td>
+                                <td><span class="status-done">{{ s.3 }}</span></td>
+                                <td>
+                                    <a href="{% url 'detalhe_servico' s.0 %}" style="color: var(--accent); font-weight: 700; text-decoration: none;">
+                                        Ver Detalhe
+                                    </a>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="6" style="text-align: center; color: var(--text-sub); padding: 2rem;">
+                                    Não existem serviços concluídos no último mês.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="tuningRedirectModal" class="modal-backdrop">
+    <div class="modal-card" role="alertdialog" aria-modal="true">
+        <h3>Projeto Tuning</h3>
+        <p>Pode preencher uma ficha dedicada para a análise deste projeto.</p>
+        <a href="{% url 'tuning_pedido' %}" class="btn-primary">Preencher ficha tuning</a>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function alternarMenu(menu) {
+        const reg = document.getElementById('secao-registados');
+        const conc = document.getElementById('secao-concluidos');
+        const btnReg = document.getElementById('tabRegistados');
+        const btnConc = document.getElementById('tabConcluidos');
+
+        if (menu === 'concluidos') {
+            reg.style.display = 'none';
+            conc.style.display = 'block';
+            btnConc.classList.add('active');
+            btnReg.classList.remove('active');
+        } else {
+            reg.style.display = 'block';
+            conc.style.display = 'none';
+            btnReg.classList.add('active');
+            btnConc.classList.remove('active');
+        }
+    }
+
+    function irParaAgendar(e) {
+        e.preventDefault();
+        const card = document.getElementById('agendar-card');
+        card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const input = card.querySelector('input, select');
+        if (input) {
+            setTimeout(() => input.focus(), 250);
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const campoTipo = document.querySelector('#formServicoOficina select[name="tipo_servico"], #formServicoOficina input[name="tipo_servico"]');
+        if (campoTipo) {
+            campoTipo.addEventListener('change', function () {
+                if (this.value.toLowerCase().includes('tuning')) {
+                    window.location.href = "{% url 'tuning' %}";
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}

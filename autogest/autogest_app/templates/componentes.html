@@ -1,0 +1,86 @@
+{% extends "base_generic.html" %}
+{% block content %}
+<!-- Alternância Vista Simples vs. Vista Materializada (Ficha 10) -->
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+        <div>
+            <h3>Relatório Top Produtos Vendidos / Aplicados</h3>
+            <p style="color: var(--text-sub); font-size: 0.88rem;">
+                Modo atual:
+                <strong>
+                    {% if modo_vista == 'materializada' %}
+                    Vista Materializada (mv_relatorio_top_produtos)
+                    {% else %}
+                    Vista Simples (vw_relatorio_top_produtos)
+                    {% endif %}
+                </strong>
+                — Tempo de execução: <span style="color: var(--accent); font-weight: 800;">{{ relatorio_top.tempo_ms }} ms</span>
+            </p>
+        </div>
+        <div style="display: flex; gap: 0.6rem;">
+            <a href="?vista=normal" class="btn-ghost">Usar Vista Normal</a>
+            <a href="?vista=materializada" class="btn-primary">Usar Vista Materializada</a>
+        </div>
+    </div>
+</div>
+
+<div class="management-layout">
+    <div class="card">
+        <h2>Registar Componente / Peça</h2>
+        <form method="post">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button type="submit" class="btn" style="width: 100%; margin-top: 1rem;">Adicionar ao Stock</button>
+        </form>
+    </div>
+    <div class="card">
+        <h2>Inventário Atual</h2>
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Código</th>
+                        <th>Peça</th>
+                        <th>Stock</th>
+                        <th>Preço unit.</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in componentes %}
+                    <tr>
+                        <td>{{ p.0 }}</td>
+                        <td>{{ p.1 }}</td>
+                        <td>{{ p.2 }}</td>
+                        <td>{{ p.3 }} €</td>
+                        <td>
+                            <form method="post" action="{% url 'eliminar_componente' p.0 %}"
+                                onsubmit="return confirm('Pretende mesmo remover esta peça do inventário?');">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-danger"
+                                    style="padding: 0.3rem 0.6rem; font-size: 0.8rem;">Remover</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    {% for p in stock_inicial_demo %}
+                    <tr>
+                        <td>{{ p.0 }} <span class="muted-copy">(demonstração)</span></td>
+                        <td>{{ p.1 }}</td>
+                        <td>{{ p.2 }}</td>
+                        <td>{{ p.3 }} €</td>
+                        <td><span class="muted-copy">Stock inicial</span></td>
+                    </tr>
+                    {% endfor %}
+                    {% if not componentes and not stock_inicial_demo %}
+                    <tr>
+                        <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 2rem;">Nenhuma peça registada no inventário.</td>
+                    </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+        <p class="muted-copy" style="margin-top: 1rem;">Os códigos marcados como demonstração são stock inicial ilustrativo, não registos gravados na base de dados.</p>
+    </div>
+</div>
+{% endblock %}

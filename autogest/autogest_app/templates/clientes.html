@@ -1,42 +1,56 @@
 {% extends "base_generic.html" %}
-
 {% block content %}
-<div class="hero">
-    <h2>Registar Novo Cliente</h2>
-    <form method="post">
-        {% csrf_token %}
-        {{ form.as_p }}
-        <button type="submit" class="btn">Registar Cliente</button>
-    </form>
-</div>
+<div class="management-layout">
+    
+    <!-- Formulário de Registo (Create) -->
+    <div class="card">
+        <h2>Registar Novo Cliente</h2>
+        <form method="post">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button type="submit" class="btn" style="width: 100%; margin-top: 1rem;">Registar Cliente</button>
+        </form>
+    </div>
 
-<div class="hero">
-    <h2>Clientes Registados</h2>
-    <table>
-        <thead>
-            <tr>
-                <th>ID</th>
-                <th>Nome</th>
-                <th>NIF</th>
-                <th>Telemóvel</th>
-                <th>Email</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for cliente in clientes %}
-            <tr>
-                <td>{{ cliente.0 }}</td>
-                <td>{{ cliente.1 }}</td>
-                <td>{{ cliente.2 }}</td>
-                <td>{{ cliente.3 }}</td>
-                <td>{{ cliente.4 }}</td>
-            </tr>
-            {% empty %}
-            <tr>
-                <td colspan="5">Nenhum cliente registado.</td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+    <!-- Tabela de Listagem e Remoção (Read & Delete) -->
+    <div class="card">
+        <h2>Clientes Registados no Sistema</h2>
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Nome</th>
+                        <th>NIF</th>
+                        <th>Telemóvel</th>
+                        <th>Email</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for cliente in clientes %}
+                    <tr>
+                        <td><strong>#{{ cliente.0 }}</strong></td>
+                        <td>{{ cliente.1 }}</td>
+                        <td>{{ cliente.2 }}</td>
+                        <td>{{ cliente.3 }}</td>
+                        <td>{{ cliente.4 }}</td>
+                        <td>
+                            <form method="post" action="{% url 'eliminar_cliente' cliente.0 %}" onsubmit="return confirm('Tem a certeza que pretende eliminar este cliente?');">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-danger" style="padding: 0.3rem 0.6rem; font-size: 0.8rem;">Remover</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" style="text-align: center; color: var(--text-muted); padding: 2rem;">Nenhum cliente registado atualmente.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
 </div>
 {% endblock %}

@@ -1,0 +1,239 @@
+{% extends "base_generic.html" %}
+
+{% block title %}AutoGest — Tuning (NoSQL){% endblock %}
+
+{% block extra_css %}
+<style>
+    .tuning-hero {
+        background:
+            linear-gradient(120deg, rgba(7, 11, 20, 0.92), rgba(23, 32, 51, 0.88)),
+            url("https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=2070&q=90") center/cover no-repeat;
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius);
+        padding: 2.25rem;
+        margin-bottom: 1.75rem;
+        box-shadow: var(--shadow-card);
+    }
+
+    .compare-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1.5rem;
+    }
+
+    @media (max-width: 900px) {
+        .compare-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .compare-card {
+        background: var(--bg-card-2);
+        border: 1px solid var(--border-subtle);
+        border-radius: 12px;
+        overflow: hidden;
+    }
+
+    .compare-pair {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 2px;
+        background: var(--bg-body);
+    }
+
+    .compare-slot {
+        position: relative;
+        height: 195px;
+        overflow: hidden;
+    }
+
+    .compare-slot img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+
+    .tag-before,
+    .tag-after {
+        position: absolute;
+        bottom: 8px;
+        left: 8px;
+        padding: 0.22rem 0.6rem;
+        border-radius: 6px;
+        font-size: 0.72rem;
+        font-weight: 800;
+        text-transform: uppercase;
+    }
+
+    .tag-before {
+        background: rgba(7, 11, 20, 0.85);
+        color: #e2e8f0;
+        border: 1px solid var(--border-subtle);
+    }
+
+    .tag-after {
+        background: var(--accent);
+        color: #ffffff;
+    }
+
+    .compare-body {
+        padding: 1.2rem;
+    }
+
+    .compare-stats {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 0.75rem;
+        padding-top: 0.75rem;
+        border-top: 1px solid var(--border-subtle);
+        font-size: 0.88rem;
+        font-weight: 700;
+    }
+
+    .tuning-bottom {
+        display: grid;
+        grid-template-columns: 380px 1fr;
+        gap: 1.75rem;
+        align-items: start;
+    }
+
+    @media (max-width: 1020px) {
+        .tuning-bottom {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="tuning-hero">
+    <h2 style="font-size: 1.9rem; margin-bottom: 0.4rem;">Projetos de Tuning &amp; Dinamómetro (MongoDB)</h2>
+    <p style="color: #cbd5e1; max-width: 720px;">
+        Comparações visuais Antes e Depois e registo documental de mapas, potência e modificações em MongoDB.
+    </p>
+    <a href="{% url 'tuning_pedido' %}" class="btn-primary" style="margin-top: 1rem;">Registar projeto</a>
+</section>
+
+<section class="panel">
+    <h3>Transformações</h3>
+    <div class="compare-grid">
+        {% load static %}
+        <article class="compare-card gallery-project">
+            <div class="compare-pair">
+                <div class="compare-slot"><h3>Antes</h3><img src="{% static 'autogest_app/images/patrol-antes.png' %}" alt="Patrol antes" style="object-fit: cover;"></div>
+                <div class="compare-slot"><h3>Depois</h3><img src="{% static 'autogest_app/images/patrol-depois.png' %}" alt="Patrol depois" style="object-fit: cover;"></div>
+            </div>
+        </article>
+        <article class="compare-card gallery-project">
+            <div class="compare-pair">
+                <div class="compare-slot"><h3>Antes</h3><img src="{% static 'autogest_app/images/yaris-antes.png' %}" alt="Yaris antes" style="object-fit: cover;"></div>
+                <div class="compare-slot"><h3>Depois</h3><img src="{% static 'autogest_app/images/yaris-depois.png' %}" alt="Yaris depois" style="object-fit: cover;"></div>
+            </div>
+        </article>
+        <article class="compare-card gallery-project">
+            <div class="compare-pair">
+                <div class="compare-slot"><h3>Antes</h3><img src="{% static 'autogest_app/images/gtr-antes.png' %}" alt="GTR antes" style="object-fit: cover;"></div>
+                <div class="compare-slot"><h3>Depois</h3><img src="{% static 'autogest_app/images/gtr-depois.png' %}" alt="GTR depois" style="object-fit: cover;"></div>
+            </div>
+        </article>
+    </div>
+</section>
+
+<section class="panel">
+    <h3>Galeria Antes &amp; Depois</h3>
+    <div class="compare-grid">
+        <article class="compare-card">
+            <div class="compare-pair">
+                <div class="compare-slot">
+                    <img src="https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1400&q=90" alt="Antes da preparação">
+                    <span class="tag-before">Antes</span>
+                </div>
+                <div class="compare-slot">
+                    <img src="https://images.unsplash.com/photo-1617814076367-b759c7d7e738?auto=format&fit=crop&w=1400&q=90" alt="Depois da preparação">
+                    <span class="tag-after">Depois</span>
+                </div>
+            </div>
+            <div class="compare-body">
+                <h4>Projeto Stage 2 &amp; Estética</h4>
+                <p style="color: var(--text-sub); font-size: 0.88rem;">
+                    Reprogramação de centralina, admissão direta, escape desportivo e detalhes aerodinâmicos.
+                </p>
+                <div class="compare-stats">
+                    <span style="color: var(--text-sub);">Original: 340 CV</span>
+                    <span style="color: var(--success);">Final: 435 CV</span>
+                </div>
+            </div>
+        </article>
+
+        <article class="compare-card">
+            <div class="compare-pair">
+                <div class="compare-slot">
+                    <img src="https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=1400&q=90" alt="Antes do setup">
+                    <span class="tag-before">Antes</span>
+                </div>
+                <div class="compare-slot">
+                    <img src="https://images.unsplash.com/photo-1544636331-e26879cd4d9b?auto=format&fit=crop&w=1400&q=90" alt="Depois do setup">
+                    <span class="tag-after">Depois</span>
+                </div>
+            </div>
+            <div class="compare-body">
+                <h4>Setup Drift &amp; Dinamómetro</h4>
+                <p style="color: var(--text-sub); font-size: 0.88rem;">
+                    Afinação de ângulo de direção, coilovers, travagem reforçada e mapa de binário em banco de potência.
+                </p>
+                <div class="compare-stats">
+                    <span style="color: var(--text-sub);">Original: 280 CV</span>
+                    <span style="color: var(--success);">Final: 370 CV</span>
+                </div>
+            </div>
+        </article>
+    </div>
+</section>
+
+<div class="tuning-bottom">
+    <aside class="panel">
+        <h3>Nova Ficha Tuning (MongoDB)</h3>
+        <form method="post" action="{% url 'tuning' %}">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button type="submit" class="btn-primary" style="width: 100%; margin-top: 0.5rem;">
+                Guardar Projeto em MongoDB
+            </button>
+        </form>
+    </aside>
+
+    <section class="panel">
+        <h3>Projetos Registados no MongoDB</h3>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Veículo Ref.</th>
+                        <th>Projeto</th>
+                        <th>Potência Original</th>
+                        <th>Potência Modificada</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in projetos %}
+                    <tr>
+                        <td>#{{ p.id_veiculo_ref }}</td>
+                        <td><strong>{{ p.nome_projeto }}</strong></td>
+                        <td>{{ p.potencia_original }} CV</td>
+                        <td><strong style="color: var(--success);">{{ p.potencia_alterada }} CV</strong></td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4" style="text-align: center; color: var(--text-sub); padding: 2rem;">
+                            Nenhum projeto de tuning gravado no MongoDB.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+{% endblock %}

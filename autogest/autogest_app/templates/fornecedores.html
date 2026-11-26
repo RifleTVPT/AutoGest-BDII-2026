@@ -1,0 +1,28 @@
+{% extends "base_generic.html" %}
+{% block content %}
+<div class="management-layout">
+    <div class="card">
+        <h2>Registar Fornecedor</h2>
+        <form method="post">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button type="submit" class="btn" style="width: 100%; margin-top: 1rem;">Guardar</button>
+        </form>
+    </div>
+    <div class="card">
+        <h2>Fornecedores Parceiros</h2>
+        <div class="table-responsive">
+            <table>
+                <thead><tr><th>ID</th><th>Nome</th><th>Contacto</th><th>NIF</th></tr></thead>
+                <tbody>
+                    {% for f in fornecedores %}
+                    <tr><td>#{{ f.0 }}</td><td>{{ f.1 }}</td><td>{{ f.2 }}</td><td>{{ f.3 }}</td></tr>
+                    {% empty %}
+                    <tr><td colspan="4" style="text-align:center; color:var(--text-muted);">Sem fornecedores registados.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,18 @@
+[
+    {
+        "cod_peca": "PC-JSON-03",
+        "id_iva": 3,
+        "designacao": "Kit Admissão Direta Carbono",
+        "categoria": "Admissão e Turbo",
+        "preco_unitario": 349.90,
+        "stock": 12
+    },
+    {
+        "cod_peca": "PC-JSON-04",
+        "id_iva": 3,
+        "designacao": "Discos Travão Perfurados 345mm",
+        "categoria": "Travagem",
+        "preco_unitario": 280.00,
+        "stock": 8
+    }
+]

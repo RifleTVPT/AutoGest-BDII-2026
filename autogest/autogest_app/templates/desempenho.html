@@ -1,0 +1,61 @@
+{% extends "base_generic.html" %}
+{% block title %}AutoGest — Desempenho &amp; Índices{% endblock %}
+{% block content %}
+<div class="panel">
+    <h2>Análise de Desempenho (Com / Sem Índices e Vistas Materializadas)</h2>
+    <p style="color: var(--text-sub); margin-bottom: 1.2rem;">
+        Alterne entre o esquema sem índices e com índices secundários (HASH e B-Tree) e compare os tempos de execução
+        (<code>perf_counter</code>) e planos <code>EXPLAIN ANALYZE</code>.
+    </p>
+
+    {% if mensagem %}
+    <div
+        style="background: rgba(34, 197, 94, 0.16); border: 1px solid var(--success); color: #4ade80; padding: 0.85rem 1rem; border-radius: 10px; margin-bottom: 1.2rem; font-weight: 600;">
+        {{ mensagem }}
+    </div>
+    {% endif %}
+
+    <form method="post" style="display: flex; gap: 0.85rem; flex-wrap: wrap;">
+        {% csrf_token %}
+        <button type="submit" name="acao" value="remover_indices" class="btn-remove"
+            style="padding: 0.75rem 1.2rem; font-size: 0.9rem; cursor: pointer;">
+            Modo Sem Índices (Remover Índices)
+        </button>
+        <button type="submit" name="acao" value="criar_indices" class="btn-primary">
+            Modo Com Índices (Carregar Índices)
+        </button>
+        <button type="submit" name="acao" value="refresh_mv" class="btn-ghost">
+            Atualizar Vistas Materializadas (REFRESH)
+        </button>
+    </form>
+</div>
+
+<div class="panel">
+    <h3>Resultados das Consultas e Planos de Execução</h3>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Consulta Analisada</th>
+                    <th>Tempo (ms)</th>
+                    <th>Linhas</th>
+                    <th>Plano de Execução (EXPLAIN ANALYZE)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in resultados %}
+                <tr>
+                    <td><strong>{{ r.descricao }}</strong></td>
+                    <td><span style="color: var(--accent); font-weight: 800;">{{ r.tempo_ms }} ms</span></td>
+                    <td>{{ r.total_linhas }}</td>
+                    <td>
+                        <pre
+                            style="font-size: 0.76rem; color: var(--text-sub); white-space: pre-wrap;">{{ r.plano }}</pre>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
