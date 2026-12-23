@@ -9,47 +9,180 @@
     </div>
 </section>
 
-<!-- Alternância Vista Simples vs. Vista Materializada (Ficha 10) -->
-<div class="card">
+<!-- 1. Comparação Vista Normal vs. Vista Materializada (Relatório por Marca) -->
+<section class="panel" style="margin-bottom: 1.5rem;">
     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
         <div>
-            <h3>Relatório Agregado do Parque por Marca</h3>
-            <p style="color: var(--text-sub); font-size: 0.88rem;">
-                Modo atual:
+            <h3>Relatório Agregado do Parque por Marca (Vistas SQL)</h3>
+            <p style="color: var(--text-sub); font-size: 0.86rem; margin-top: 0.2rem;">
+                Comparação entre vista calculada em tempo real (<code>vw_relatorio_veiculos_por_marca</code>) e vista pré-calculada em disco (<code>mv_relatorio_veiculos_por_marca</code>).
+            </p>
+            <p style="color: var(--text-sub); font-size: 0.88rem; margin-top: 0.35rem;">
+                Modo ativo:
                 <strong>
                     {% if modo_vista == 'materializada' %}
                     Vista Materializada (mv_relatorio_veiculos_por_marca)
                     {% else %}
-                    Vista Simples (vw_relatorio_veiculos_por_marca)
+                    Vista Normal (vw_relatorio_veiculos_por_marca)
                     {% endif %}
                 </strong>
                 — Tempo de execução: <span style="color: var(--accent); font-weight: 800;">{{ relatorio_marca.tempo_ms }} ms</span>
             </p>
         </div>
-        <div style="display: flex; gap: 0.6rem;">
-            <a href="?vista=normal" class="btn-ghost">Usar Vista Normal</a>
-            <a href="?vista=materializada" class="btn-primary">Usar Vista Materializada</a>
+        <div style="display: flex; gap: 0.6rem; flex-wrap: wrap;">
+            <a href="?vista=normal{% if q_matricula %}&matricula={{ q_matricula }}{% endif %}{% if q_marca %}&marca={{ q_marca }}{% endif %}&indices={{ modo_indices }}"
+                class="{% if modo_vista != 'materializada' %}btn-primary{% else %}btn-ghost{% endif %}">Usar Vista Normal</a>
+            <a href="?vista=materializada{% if q_matricula %}&matricula={{ q_matricula }}{% endif %}{% if q_marca %}&marca={{ q_marca }}{% endif %}&indices={{ modo_indices }}"
+                class="{% if modo_vista == 'materializada' %}btn-primary{% else %}btn-ghost{% endif %}">Usar Vista Materializada</a>
         </div>
     </div>
-</div>
 
-<!-- Formulário de Registo de Veículos (Create) -->
-<div class="card">
-    <h2>Registar Novo Veículo no Parque</h2>
-    <form method="post">
-        {% csrf_token %}
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem;">
-            {{ form.as_p }}
+    {% if relatorio_marca.linhas %}
+    <details style="margin-top: 1rem; padding-top: 0.85rem; border-top: 1px solid var(--border-subtle);">
+        <summary style="cursor: pointer; font-weight: 700; color: var(--accent); font-size: 0.9rem;">
+            Ver Tabela do Relatório por Marca ({{ relatorio_marca.linhas|length }} marcas)
+        </summary>
+        <div class="table-wrap" style="margin-top: 0.75rem;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Marca</th>
+                        <th>Total Viaturas</th>
+                        <th>Disponíveis no Stand</th>
+                        <th>Vendidos</th>
+                        <th>Preço Médio</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for m in relatorio_marca.linhas %}
+                    <tr>
+                        <td><strong>{{ m.0 }}</strong></td>
+                        <td class="nowrap">{{ m.1 }}</td>
+                        <td class="nowrap"><strong style="color: var(--success);">{{ m.2 }}</strong></td>
+                        <td class="nowrap">{{ m.3 }}</td>
+                        <td class="nowrap">{{ m.6 }} €</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
         </div>
-        <button type="submit" class="btn" style="margin-top: 1.5rem;">Registar Veículo</button>
-    </form>
-</div>
+    </details>
+    {% endif %}
+</section>
 
-<!-- Tabela de Listagem e Remoção (Read & Delete) -->
-<div class="card">
-    <h2>Parque de Veículos Ativos</h2>
-    <div class="table-responsive">
-        <table>
+<!-- 2. Filtros de Listagem + Comparação Com Índices vs. Sem Índices -->
+<section class="panel" style="margin-bottom: 1.5rem;">
+    <div style="margin-bottom: 0.85rem;">
+        <h3>Pesquisa &amp; Filtros no Parque de Veículos</h3>
+        <p style="color: var(--text-sub); font-size: 0.86rem; margin-top: 0.2rem;">
+            Os filtros funcionam em qualquer caso (ex.: escreva <code>Mer</code> para encontrar <em>Mercedes-Benz</em> via prefixo B-Tree). Os botões permitem comparar o tempo de execução usando os índices da BD (<strong>HASH</strong> em <code>matricula</code> e <strong>B-Tree composto</strong> em <code>marca, modelo</code>) vs. pesquisa sequencial sem índices.
+        </p>
+    </div>
+
+    <form method="get" style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: end;">
+        <input type="hidden" name="vista" value="{{ modo_vista }}">
+        <div>
+            <label for="q_matricula" style="font-size: 0.78rem; color: var(--text-sub); display: block;">Matrícula exata (= HASH)</label>
+            <input type="text" id="q_matricula" name="matricula" value="{{ q_matricula }}" placeholder="Ex.: 50-AA-50" style="padding: 0.45rem 0.7rem;">
+        </div>
+        <div>
+            <label for="q_marca" style="font-size: 0.78rem; color: var(--text-sub); display: block;">Marca (B-Tree composto)</label>
+            <input type="text" id="q_marca" name="marca" value="{{ q_marca }}" placeholder="Ex.: BMW" style="padding: 0.45rem 0.7rem;">
+        </div>
+        <div style="display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap;">
+            <button type="submit" name="indices" value="com" class="{% if modo_indices != 'sem' %}btn-primary{% else %}btn-ghost{% endif %}">
+                Filtrar Com Índices
+            </button>
+            <button type="submit" name="indices" value="sem" class="{% if modo_indices == 'sem' %}btn-primary{% else %}btn-ghost{% endif %}">
+                Filtrar Sem Índices
+            </button>
+            {% if q_matricula or q_marca %}
+            <a href="{% url 'veiculos' %}?vista={{ modo_vista }}" class="btn-ghost">Limpar</a>
+            {% endif %}
+        </div>
+    </form>
+
+    {% if pesquisa_resultado %}
+    <div style="background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 0.85rem 1rem; margin-top: 1rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+            <span style="font-size: 0.86rem;">
+                <strong>{{ pesquisa_resultado.descricao }}</strong>
+                ({% if pesquisa_resultado.usar_indices %}Modo Com Índices{% else %}Modo Sem Índices — Seq Scan forçado{% endif %})
+            </span>
+            <span style="font-size: 0.9rem; font-weight: 800; color: var(--accent);">
+                {{ pesquisa_resultado.tempo_ms }} ms &middot; {{ pesquisa_resultado.total_linhas }} resultado(s)
+            </span>
+        </div>
+        <details style="margin-top: 0.5rem;">
+            <summary style="cursor: pointer; font-size: 0.8rem; color: var(--text-sub);">Ver plano EXPLAIN (ANALYZE, BUFFERS)</summary>
+            <pre style="margin-top: 0.5rem; font-size: 0.76rem; color: #cbd5e1; white-space: pre-wrap;">{{ pesquisa_resultado.plano }}</pre>
+        </details>
+    </div>
+    {% endif %}
+</section>
+
+<!-- 3. As Minhas Viaturas (apenas para Cliente Autenticado) -->
+{% if perfil_atual == 'cliente' %}
+<section class="panel" style="margin-bottom: 1.5rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem;">
+        <div>
+            <h2>As Minhas Viaturas</h2>
+            <p style="color: var(--text-sub); font-size: 0.86rem;">Viaturas adquiridas por si. Pode agendar reparações na oficina ou pedir um projeto de tuning.</p>
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table id="tabelaVeiculos">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Matrícula</th>
+                    <th>Marca/Modelo</th>
+                    <th>Ano</th>
+                    <th>Combustível</th>
+                    <th>Estado</th>
+                    <th>Ações</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for mv in meus_veiculos %}
+                <tr>
+                    <td class="nowrap">#{{ mv.0 }}</td>
+                    <td class="nowrap"><code>{{ mv.1 }}</code></td>
+                    <td><strong>{{ mv.3 }}</strong> {{ mv.4 }}</td>
+                    <td class="nowrap">{{ mv.5 }}</td>
+                    <td class="nowrap">{{ mv.6 }}</td>
+                    <td class="nowrap"><span class="status-badge">{{ mv.8 }}</span></td>
+                    <td class="nowrap">
+                        <div style="display: flex; gap: 0.45rem; justify-content: center;">
+                            <a href="{% url 'servicos' %}?veiculo={{ mv.0 }}" class="btn-ghost" style="padding: 0.32rem 0.65rem; font-size: 0.8rem;">Mandar Reparar</a>
+                            <a href="{% url 'tuning_pedido' %}?veiculo={{ mv.0 }}" class="btn-primary" style="padding: 0.32rem 0.65rem; font-size: 0.8rem;">Pedir Tuning</a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" style="text-align: center; color: var(--text-muted); padding: 1.5rem;">Ainda não adquiriu nenhuma viatura.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endif %}
+
+<!-- 4. Tabela de Listagem (e Modal de Registo apenas para Comercial/Admin) -->
+<section class="panel">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem;">
+        <h2>{% if perfil_atual == 'cliente' %}Viaturas Disponíveis para Compra{% else %}Parque de Veículos Ativos{% endif %}</h2>
+        {% if perfil_atual == 'comercial' or perfil_atual == 'admin' %}
+        <button type="button" class="btn-primary" onclick="document.getElementById('modalRegistoVeiculo').classList.add('active')">
+            + Registar Novo Veículo
+        </button>
+        {% endif %}
+    </div>
+
+    <div class="table-wrap">
+        <table id="tabelaVeiculos">
             <thead>
                 <tr>
                     <th>ID</th>
@@ -61,37 +194,133 @@
                     <th>Preço</th>
                     <th>Estado</th>
                     <th>Proprietário</th>
+                    {% if perfil_atual == 'cliente' or perfil_atual == 'comercial' or perfil_atual == 'admin' %}
                     <th>Ações</th>
+                    {% endif %}
                 </tr>
             </thead>
             <tbody>
                 {% for veiculo in veiculos %}
                 <tr>
-                    <td>#{{ veiculo.0 }}</td>
-                    <td><code>{{ veiculo.1 }}</code></td>
-                    <td style="font-size: 0.85rem; color: var(--text-muted);">{{ veiculo.2 }}</td>
+                    <td class="nowrap">#{{ veiculo.0 }}</td>
+                    <td class="nowrap"><code>{{ veiculo.1 }}</code></td>
+                    <td class="nowrap" style="font-size: 0.82rem; color: var(--text-muted);">{{ veiculo.2 }}</td>
                     <td><strong>{{ veiculo.3 }}</strong> {{ veiculo.4 }}</td>
-                    <td>{{ veiculo.5 }}</td>
-                    <td>{{ veiculo.6 }}</td>
-                    <td><span style="color: var(--success); font-weight: 600;">{% if veiculo.7 %}{{ veiculo.7 }} €{% else %}-{% endif %}</span></td>
-                    <td><span style="background: rgba(249, 115, 22, 0.1); color: var(--accent); padding: 0.25rem 0.5rem; border-radius: 6px; font-size: 0.85rem; font-weight: 600;">{{ veiculo.8 }}</span></td>
+                    <td class="nowrap">{{ veiculo.5 }}</td>
+                    <td class="nowrap">{{ veiculo.6 }}</td>
+                    <td class="nowrap"><span style="color: var(--success); font-weight: 600;">{% if veiculo.7 %}{{ veiculo.7 }} €{% else %}-{% endif %}</span></td>
+                    <td class="nowrap"><span class="status-badge">{{ veiculo.8 }}</span></td>
                     <td>{{ veiculo.9 }}</td>
-                    <td>
-                        <form method="post" action="{% url 'eliminar_veiculo' veiculo.0 %}"
-                            onsubmit="return confirm('Pretende mesmo remover este veículo do parque?');">
+                    {% if perfil_atual == 'cliente' %}
+                    <td class="nowrap">
+                        <form method="post" action="{% url 'comprar_veiculo' veiculo.0 %}"
+                            onsubmit="return confirm('Confirmar compra da viatura {{ veiculo.3 }} {{ veiculo.4 }} ({{ veiculo.1 }})? Será emitida uma fatura imediata.');">
                             {% csrf_token %}
-                            <button type="submit" class="btn btn-danger"
-                                style="padding: 0.3rem 0.6rem; font-size: 0.8rem;">Remover</button>
+                            <button type="submit" class="btn-primary" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;">Comprar</button>
                         </form>
                     </td>
+                    {% elif perfil_atual == 'comercial' or perfil_atual == 'admin' %}
+                    <td class="nowrap">
+                        <div style="display: inline-flex; gap: 0.4rem; align-items: center;">
+                            <a href="{% url 'editar_veiculo' veiculo.0 %}" class="btn-ghost" style="padding: 0.3rem 0.65rem; font-size: 0.8rem;">Editar</a>
+                            <form method="post" action="{% url 'eliminar_veiculo' veiculo.0 %}"
+                                onsubmit="return confirm('Pretende mesmo remover este veículo do parque?');">
+                                {% csrf_token %}
+                                <button type="submit" class="btn-danger"
+                                    style="padding: 0.3rem 0.65rem; font-size: 0.8rem;">Remover</button>
+                            </form>
+                        </div>
+                    </td>
+                    {% endif %}
                 </tr>
                 {% empty %}
                 <tr>
-                    <td colspan="10" style="text-align: center; color: var(--text-muted); padding: 2rem;">Nenhum veículo registado no parque.</td>
+                    <td colspan="{% if perfil_atual == 'cliente' or perfil_atual == 'comercial' or perfil_atual == 'admin' %}10{% else %}9{% endif %}"
+                        style="text-align: center; color: var(--text-muted); padding: 2rem;">Nenhum veículo registado no parque.</td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
+</section>
+
+{% if perfil_atual == 'comercial' or perfil_atual == 'admin' %}
+<div id="modalRegistoVeiculo" class="modal-overlay{% if form.errors or erro %} active{% endif %}" role="dialog" aria-modal="true">
+    <div class="modal-card modal-card-wide">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+            <h3 style="margin: 0;">Registar Novo Veículo no Parque</h3>
+            <button type="button" class="btn-ghost" style="padding: 0.35rem 0.75rem;"
+                onclick="document.getElementById('modalRegistoVeiculo').classList.remove('active')">Fechar</button>
+        </div>
+        <form method="post">
+            {% csrf_token %}
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.85rem;">
+                {{ form.as_p }}
+            </div>
+            <button type="submit" class="btn-primary" style="margin-top: 1.25rem; width: 100%;">Registar Veículo</button>
+        </form>
+    </div>
 </div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function () {
+        const inpMat = document.getElementById('q_matricula');
+        const inpMarca = document.getElementById('q_marca');
+        const tbody = document.querySelector('#tabelaVeiculos tbody');
+        if (!inpMat || !inpMarca || !tbody) return;
+
+        const cache = Array.from(tbody.querySelectorAll('tr')).map((tr) => {
+            const cells = tr.querySelectorAll('td');
+            if (cells.length < 4) return null;
+            return {
+                tr,
+                mat: cells[1].textContent.toLowerCase(),
+                marca: cells[3].textContent.toLowerCase(),
+            };
+        }).filter(Boolean);
+
+        let timer = null;
+        function filtrarEmTempoReal() {
+            const mat = inpMat.value.trim().toLowerCase();
+            const marca = inpMarca.value.trim().toLowerCase();
+            for (let i = 0; i < cache.length; i++) {
+                const item = cache[i];
+                const visivel = (!mat || item.mat.includes(mat)) && (!marca || item.marca.includes(marca));
+                item.tr.style.display = visivel ? '' : 'none';
+            }
+        }
+
+        function agendarFiltro() {
+            clearTimeout(timer);
+            timer = setTimeout(filtrarEmTempoReal, 180);
+        }
+
+        inpMat.addEventListener('input', agendarFiltro);
+        inpMarca.addEventListener('input', agendarFiltro);
+    })();
+
+    (function () {
+        const selEstado = document.querySelector('#modalRegistoVeiculo select[name="estado"]');
+        const inpPreco = document.querySelector('#modalRegistoVeiculo input[name="preco_venda"]');
+        const inpCli = document.querySelector('#modalRegistoVeiculo input[name="id_cliente"]');
+        if (!selEstado || !inpPreco || !inpCli) return;
+
+        function atualizarCamposEstado() {
+            const isStand = selEstado.value === 'Disponível no Stand';
+            inpPreco.disabled = !isStand;
+            inpPreco.required = isStand;
+            if (!isStand) inpPreco.value = '';
+
+            inpCli.disabled = isStand;
+            inpCli.required = !isStand;
+            if (isStand) inpCli.value = '';
+        }
+
+        selEstado.addEventListener('change', atualizarCamposEstado);
+        atualizarCamposEstado();
+    })();
+</script>
 {% endblock %}

@@ -248,11 +248,13 @@
         .btn {
             background: var(--accent);
             color: #ffffff;
-            border: none;
+            border: 1px solid transparent;
             border-radius: 10px;
-            padding: 0.78rem 1.4rem;
-            font-size: 0.94rem;
+            padding: 0.68rem 1.25rem;
+            font-size: 0.9rem;
             font-weight: 700;
+            font-family: inherit;
+            line-height: 1.2;
             cursor: pointer;
             text-decoration: none;
             display: inline-flex;
@@ -277,9 +279,11 @@
             color: var(--text-main);
             border: 1px solid var(--border-subtle);
             border-radius: 10px;
-            padding: 0.75rem 1.3rem;
-            font-size: 0.92rem;
+            padding: 0.68rem 1.25rem;
+            font-size: 0.9rem;
             font-weight: 600;
+            font-family: inherit;
+            line-height: 1.2;
             cursor: pointer;
             text-decoration: none;
             display: inline-flex;
@@ -324,14 +328,14 @@
             width: 100%;
             border-collapse: collapse;
             margin-top: 0.5rem;
-            font-size: 0.92rem;
+            font-size: 0.88rem;
         }
 
         th,
         td {
-            padding: 0.85rem 1rem;
+            padding: 0.72rem 0.8rem;
             border-bottom: 1px solid var(--border-subtle);
-            text-align: left;
+            text-align: center;
         }
 
         th {
@@ -341,6 +345,23 @@
             text-transform: uppercase;
             letter-spacing: 0.06em;
             font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .nowrap {
+            white-space: nowrap;
+        }
+
+        .status-badge {
+            display: inline-block;
+            white-space: nowrap;
+            background: rgba(249, 115, 22, 0.12);
+            color: var(--accent);
+            border: 1px solid rgba(249, 115, 22, 0.28);
+            padding: 0.25rem 0.65rem;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 600;
         }
 
         tr:hover td {
@@ -379,6 +400,14 @@
             box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75);
         }
 
+        .modal-card.modal-card-wide {
+            max-width: 780px;
+            width: 94%;
+            text-align: left;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
         .modal-card h3 {
             margin-bottom: 0.65rem;
             font-size: 1.25rem;
@@ -399,6 +428,30 @@
             font-size: 0.85rem;
             margin-top: auto;
         }
+
+        .perfil-form {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .perfil-select {
+            background: var(--bg-input);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-main);
+            border-radius: 999px;
+            padding: 0.38rem 0.85rem;
+            font-size: 0.8rem;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+        }
+
+        .perfil-select:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
     </style>
     {% block extra_css %}{% endblock %}
 </head>
@@ -407,7 +460,24 @@
     <header class="top-bar">
         <div class="top-bar-inner">
             <div class="logo-title">Auto<span>Gest</span> — Gestão Automóvel</div>
-            <div class="top-badge">Stand • Oficina • Tuning • PostgreSQL &amp; MongoDB</div>
+            <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+                {% if perfil_atual == 'publico' %}
+                <div class="top-badge">{{ perfil_info.label|default:"Visitante Não Autenticado" }}</div>
+                <a href="{% url 'login' %}" class="btn-ghost" style="padding: 0.42rem 0.9rem; font-size: 0.82rem; text-decoration: none;">
+                    Iniciar Sessão
+                </a>
+                <a href="{% url 'registo' %}" class="btn-primary" style="padding: 0.42rem 0.9rem; font-size: 0.82rem; text-decoration: none;">
+                    Criar Conta
+                </a>
+                {% else %}
+                <div class="top-badge">
+                    {{ utilizador_nome|default:utilizador_username }} &bull; {{ perfil_info.label }}
+                </div>
+                <a href="{% url 'logout' %}" class="btn-ghost" style="padding: 0.42rem 0.9rem; font-size: 0.82rem; text-decoration: none;">
+                    Terminar Sessão
+                </a>
+                {% endif %}
+            </div>
         </div>
     </header>
 
@@ -415,27 +485,39 @@
         <div class="nav-inner">
             <a href="{% url 'index' %}"
                 class="nav-link {% if request.resolver_match.url_name == 'index' %}active{% endif %}">Início</a>
+            {% if perfil_atual == 'comercial' or perfil_atual == 'admin' %}
             <a href="{% url 'clientes' %}"
                 class="nav-link {% if request.resolver_match.url_name == 'clientes' %}active{% endif %}">Clientes</a>
+            {% endif %}
             <a href="{% url 'veiculos' %}"
                 class="nav-link {% if request.resolver_match.url_name == 'veiculos' %}active{% endif %}">Veículos</a>
             <a href="{% url 'componentes' %}"
                 class="nav-link {% if request.resolver_match.url_name == 'componentes' %}active{% endif %}">Inventário</a>
+            {% if perfil_atual == 'cliente' or perfil_atual == 'comercial' or perfil_atual == 'mecanico' or perfil_atual == 'admin' %}
             <a href="{% url 'servicos' %}"
                 class="nav-link {% if request.resolver_match.url_name == 'servicos' or request.resolver_match.url_name == 'detalhe_servico' %}active{% endif %}">Oficina</a>
+            {% endif %}
+            {% if perfil_atual == 'cliente' or perfil_atual == 'comercial' or perfil_atual == 'admin' %}
             <a href="{% url 'faturas' %}"
                 class="nav-link {% if request.resolver_match.url_name == 'faturas' %}active{% endif %}">Faturas</a>
+            {% endif %}
+            {% if perfil_atual == 'admin' %}
             <a href="{% url 'fornecedores' %}"
                 class="nav-link {% if request.resolver_match.url_name == 'fornecedores' %}active{% endif %}">Fornecedores</a>
+            {% endif %}
             <a href="{% url 'tuning' %}"
-                class="nav-link {% if request.resolver_match.url_name == 'tuning' %}active{% endif %}">Tuning
+                class="nav-link {% if request.resolver_match.url_name == 'tuning' or request.resolver_match.url_name == 'tuning_pedido' %}active{% endif %}">Tuning
                 (NoSQL)</a>
+            {% if perfil_atual == 'admin' %}
             <a href="{% url 'desempenho' %}"
                 class="nav-link {% if request.resolver_match.url_name == 'desempenho' %}active{% endif %}">Desempenho
                 (Índices)</a>
+            {% endif %}
+            {% if perfil_atual == 'cliente' or perfil_atual == 'comercial' or perfil_atual == 'admin' %}
             <a href="{% url 'gestao_json' %}"
                 class="nav-link {% if request.resolver_match.url_name == 'gestao_json' %}active{% endif %}">JSON /
                 MongoDB</a>
+            {% endif %}
         </div>
     </nav>
 
@@ -443,7 +525,7 @@
         {% block content %}{% endblock %}
     </main>
 
-    <div id="errorModal" class="modal-overlay{% if erro or form.errors %} active{% endif %}" role="alertdialog"
+    <div id="errorModal" class="modal-overlay{% if erro or form.errors or form_registo.errors %} active{% endif %}" role="alertdialog"
         aria-modal="true">
         <div class="modal-card">
             <div style="font-size: 2.2rem; margin-bottom: 0.75rem;">⚠️</div>
@@ -453,6 +535,12 @@
                 {{ erro }}
                 {% elif form.errors %}
                 {% for field, errors in form.errors.items %}
+                {% for error in errors %}
+                <strong>{{ field }}:</strong> {{ error }}<br>
+                {% endfor %}
+                {% endfor %}
+                {% elif form_registo.errors %}
+                {% for field, errors in form_registo.errors.items %}
                 {% for error in errors %}
                 <strong>{{ field }}:</strong> {{ error }}<br>
                 {% endfor %}

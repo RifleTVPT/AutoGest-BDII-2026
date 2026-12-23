@@ -1,0 +1,156 @@
+{% extends "base_generic.html" %}
+
+{% block title %}AutoGest — Evolução Projeto Tuning #{{ projeto.id }}{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 1rem;">
+    <a href="{% url 'tuning' %}" class="btn-ghost">&larr; Voltar aos Projetos Tuning</a>
+</div>
+
+{% if mensagem %}
+<div class="panel" style="margin-bottom: 1.25rem; border-color: rgba(34, 197, 94, 0.45); background: rgba(34, 197, 94, 0.08);">
+    <strong style="color: var(--success);">{{ mensagem }}</strong>
+</div>
+{% endif %}
+
+<section class="panel" style="margin-bottom: 1.5rem;">
+    <div style="display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap; gap: 1rem;">
+        <div>
+            <span class="top-badge">Projeto Tuning #{{ projeto.id }} (MongoDB)</span>
+            <h2 style="margin-top: 0.4rem;">{{ projeto.nome_projeto }}</h2>
+            <p style="color: var(--text-sub); font-size: 0.9rem; margin-top: 0.25rem;">
+                Veículo Ref.: <strong>#{{ projeto.id_veiculo_ref }}</strong> &middot;
+                Potência Original: <strong>{{ projeto.potencia_original }} CV</strong> &rarr;
+                Atual / Alvo: <strong style="color: var(--success);">{{ projeto.potencia_alterada }} CV</strong>
+            </p>
+            <p style="color: var(--text-sub); font-size: 0.9rem; margin-top: 0.45rem;">
+                <strong>Alterações / Descrição:</strong> {{ projeto.detalhes_modificacao }}
+            </p>
+            {% if projeto.pedido_origem %}
+            <p style="color: var(--text-sub); font-size: 0.85rem; margin-top: 0.45rem;">
+                <strong>Pedido do Cliente #{{ projeto.pedido_origem.id_cliente }}:</strong>
+                Utilização: {{ projeto.pedido_origem.uso_previsto|default:"—" }}
+                {% if projeto.pedido_origem.orcamento_estimado %} &middot; Orçamento estimado: {{ projeto.pedido_origem.orcamento_estimado }} €{% endif %}
+            </p>
+            {% endif %}
+        </div>
+        <div>
+            <span class="status-badge" style="font-size: 0.88rem; padding: 0.35rem 0.9rem;">
+                {{ projeto.estado|default:"Em Curso" }}
+            </span>
+        </div>
+    </div>
+
+    {% if perfil_atual == 'mecanico' or perfil_atual == 'admin' %}
+    <div style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: end; margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--border-subtle);">
+        {% if projeto.estado != 'Concluído' %}
+            {% if not projeto.id_servico_pg %}
+            <form method="post" style="display: flex; gap: 0.5rem; align-items: end;">
+                {% csrf_token %}
+                <input type="hidden" name="acao" value="atualizar_estado">
+                <div>
+                    <label style="font-size: 0.78rem; color: var(--text-sub); display: block;">Estado do Pedido</label>
+                    <select name="novo_estado" style="padding: 0.45rem 0.75rem;">
+                        <option value="Pedido em Análise" {% if projeto.estado == 'Pedido em Análise' %}selected{% endif %}>Pedido em Análise</option>
+                        <option value="Orçamento Apresentado" {% if projeto.estado == 'Orçamento Apresentado' %}selected{% endif %}>Orçamento Apresentado</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn-ghost">Atualizar Estado</button>
+            </form>
+
+            <form method="post" style="display: flex; gap: 0.5rem; align-items: end;">
+                {% csrf_token %}
+                <input type="hidden" name="acao" value="criar_ordem_servico">
+                {% if not projeto.pedido_origem.id_cliente %}
+                <div>
+                    <label style="font-size: 0.78rem; color: var(--text-sub); display: block;">ID Cliente (para Oficina/Fatura)</label>
+                    <input type="number" name="id_cliente" min="1" required placeholder="Ex.: 1" style="width: 150px; padding: 0.45rem 0.75rem;">
+                </div>
+                {% endif %}
+                <button type="submit" class="btn-primary">Abrir Ordem de Serviço na Oficina (Peças &amp; Fatura)</button>
+            </form>
+            {% else %}
+            <a href="{% url 'detalhe_servico' projeto.id_servico_pg %}" class="btn-primary">
+                Gerir Ordem de Serviço #{{ projeto.id_servico_pg }} na Oficina &rarr;
+            </a>
+            <span style="color: var(--text-sub); font-size: 0.85rem;">
+                O estado deste projeto acompanha automaticamente a Ordem de Serviço #{{ projeto.id_servico_pg }}.
+            </span>
+            {% endif %}
+        {% else %}
+            <span style="color: var(--success); font-weight: 700; font-size: 0.9rem;">
+                &#10004; Projeto concluído e encerrado — alterações bloqueadas.
+            </span>
+            {% if projeto.id_servico_pg %}
+            <a href="{% url 'detalhe_servico' projeto.id_servico_pg %}" class="btn-ghost">
+                Ver Ordem de Serviço #{{ projeto.id_servico_pg }}
+            </a>
+            {% endif %}
+        {% endif %}
+    </div>
+    {% endif %}
+</section>
+
+<!-- Evolução Passo a Passo (Leituras de Dinamómetro embutidas no MongoDB) -->
+<section class="panel">
+    <h3>Evolução Passo a Passo — Leituras de Dinamómetro</h3>
+    <p style="color: var(--text-sub); font-size: 0.86rem; margin-bottom: 1rem;">
+        Histórico de fases registadas no array embutido <code>leituras_dinamometro</code> no MongoDB.
+    </p>
+
+    {% if perfil_atual == 'mecanico' or perfil_atual == 'admin' %}
+    {% if projeto.estado != 'Concluído' %}
+    <form method="post" style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: end; margin-bottom: 1.25rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--border-subtle);">
+        {% csrf_token %}
+        <input type="hidden" name="acao" value="adicionar_leitura">
+        <div>
+            <label style="font-size: 0.78rem; color: var(--text-sub); display: block;">Fase / Etapa</label>
+            <input type="text" name="fase" required placeholder="Ex.: Stage 1 (Repro ECU)" style="padding: 0.45rem 0.75rem;">
+        </div>
+        <div>
+            <label style="font-size: 0.78rem; color: var(--text-sub); display: block;">Potência (CV)</label>
+            <input type="number" name="potencia_cv" required min="1" placeholder="Ex.: 225" style="width: 110px; padding: 0.45rem 0.75rem;">
+        </div>
+        <div>
+            <label style="font-size: 0.78rem; color: var(--text-sub); display: block;">Binário (Nm)</label>
+            <input type="number" name="binario_nm" min="1" placeholder="Ex.: 410" style="width: 110px; padding: 0.45rem 0.75rem;">
+        </div>
+        <div>
+            <label style="font-size: 0.78rem; color: var(--text-sub); display: block;">Pressão Turbo (bar)</label>
+            <input type="number" step="0.05" min="0" name="pressao_turbo_bar" placeholder="Ex.: 1.45" style="width: 120px; padding: 0.45rem 0.75rem;">
+        </div>
+        <button type="submit" class="btn-primary">+ Registar Fase</button>
+    </form>
+    {% endif %}
+    {% endif %}
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Fase / Etapa</th>
+                    <th>Potência (CV)</th>
+                    <th>Binário (Nm)</th>
+                    <th>Pressão Turbo</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for l in projeto.leituras_dinamometro %}
+                <tr>
+                    <td><strong>{{ l.fase }}</strong></td>
+                    <td class="nowrap"><strong style="color: var(--success);">{{ l.potencia_cv }} CV</strong></td>
+                    <td class="nowrap">{% if l.binario_nm %}{{ l.binario_nm }} Nm{% else %}—{% endif %}</td>
+                    <td class="nowrap">{% if l.pressao_turbo_bar %}{{ l.pressao_turbo_bar }} bar{% else %}—{% endif %}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" style="text-align: center; color: var(--text-muted); padding: 1.5rem;">
+                        Ainda não existem leituras de dinamómetro registadas.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

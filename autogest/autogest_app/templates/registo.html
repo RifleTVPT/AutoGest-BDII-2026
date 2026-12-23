@@ -1,0 +1,79 @@
+{% extends "base_generic.html" %}
+
+{% block title %}AutoGest — Criar Conta de Cliente{% endblock %}
+
+{% block content %}
+<section class="panel" style="max-width: 560px; margin: 1rem auto;">
+    <span class="top-badge" style="margin-bottom: 0.75rem; display: inline-block;">Auto-Registo de Cliente</span>
+    <h2 style="margin-bottom: 0.4rem;">Criar Conta de Cliente</h2>
+    <p style="color: var(--text-sub); font-size: 0.9rem; margin-bottom: 1.25rem;">
+        Registe os seus dados pessoais e credenciais de acesso. Será criada uma ficha de cliente e uma conta associada ao perfil <strong>Cliente Autenticado</strong>.
+    </p>
+
+    <form method="post" action="{% url 'registo' %}">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit" class="btn-primary" style="width: 100%; margin-top: 0.5rem;">
+            Criar Conta e Entrar
+        </button>
+    </form>
+
+    <p style="color: var(--text-sub); font-size: 0.88rem; margin-top: 1.25rem; text-align: center;">
+        Já tem conta? <a href="{% url 'login' %}" style="color: var(--accent); font-weight: 700;">Iniciar sessão</a>
+    </p>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function () {
+        const inpEmail = document.getElementById('id_email');
+        const inpNome = document.getElementById('id_nome');
+        const inpNif = document.getElementById('id_nif');
+        const inpTel = document.getElementById('id_telemovel');
+        if (!inpEmail) return;
+
+        const aviso = document.createElement('small');
+        aviso.style.display = 'none';
+        aviso.style.marginTop = '0.35rem';
+        aviso.style.fontSize = '0.82rem';
+        aviso.style.lineHeight = '1.35';
+        inpEmail.parentNode.appendChild(aviso);
+
+        let timer = null;
+        async function verificarEmail() {
+            const email = inpEmail.value.trim();
+            if (!email || !email.includes('@')) {
+                aviso.style.display = 'none';
+                return;
+            }
+            try {
+                const resp = await fetch("{% url 'verificar_email_registo' %}?email=" + encodeURIComponent(email));
+                const data = await resp.json();
+                if (data.existe_ficha && !data.tem_conta) {
+                    aviso.style.display = 'block';
+                    aviso.style.color = '#fdba74';
+                    aviso.textContent = 'Já tem ficha de cliente registada com este email. Os seus dados foram carregados — pode mantê-los ou atualizá-los e definir apenas o utilizador e palavra-passe.';
+                    if (inpNome && data.nome) inpNome.value = data.nome;
+                    if (inpNif && data.nif) inpNif.value = data.nif;
+                    if (inpTel && data.telemovel) inpTel.value = data.telemovel;
+                } else if (data.existe_ficha && data.tem_conta) {
+                    aviso.style.display = 'block';
+                    aviso.style.color = '#fca5a5';
+                    aviso.textContent = 'Já existe uma conta de acesso associada a este email. Utilize "Iniciar sessão".';
+                } else {
+                    aviso.style.display = 'none';
+                }
+            } catch (e) {
+                aviso.style.display = 'none';
+            }
+        }
+
+        inpEmail.addEventListener('blur', verificarEmail);
+        inpEmail.addEventListener('input', function () {
+            clearTimeout(timer);
+            timer = setTimeout(verificarEmail, 450);
+        });
+    })();
+</script>
+{% endblock %}

@@ -166,9 +166,16 @@
             e controlo completo de stock e faturação.
         </p>
         <div class="hero-btns">
+            {% if perfil_atual == 'publico' %}
+            <a href="{% url 'login' %}" class="btn-primary">Iniciar Sessão</a>
+            <a href="{% url 'registo' %}" class="btn-ghost">Criar Conta de Cliente</a>
+            <a href="{% url 'veiculos' %}" class="btn-ghost">Parque de Veículos</a>
+            <a href="{% url 'tuning' %}" class="btn-ghost">Galeria Tuning</a>
+            {% else %}
             <a href="{% url 'servicos' %}" class="btn-primary">Agendar / Ver Oficina</a>
             <a href="{% url 'tuning' %}" class="btn-ghost">Galeria &amp; Projetos Tuning</a>
             <a href="{% url 'veiculos' %}" class="btn-ghost">Parque de Veículos</a>
+            {% endif %}
         </div>
     </div>
 </section>
@@ -176,7 +183,7 @@
 <section class="media-cards">
     <article class="media-card">
         <div class="media-img-box">
-            <img src="{% static 'autogest_app/images/inicio-oficina.png' %}" alt="Oficina especializada">
+            <img src="{% static 'autogest_app/images/inicio-drift-rally.jpg' %}" alt="Provas de Drift &amp; Pista">
             <span class="media-chip">Drift &amp; Pista</span>
         </div>
         <div class="media-content">
@@ -190,7 +197,7 @@
 
     <article class="media-card">
         <div class="media-img-box">
-            <img src="{% static 'autogest_app/images/inicio-drift-publico.png' %}" alt="Encontro de carros tuning e modificados">
+            <img src="{% static 'autogest_app/images/inicio-drift-publico.jpg' %}" alt="Encontro de carros tuning e modificados">
             <span class="media-chip">Tuning &amp; Encontros</span>
         </div>
         <div class="media-content">
@@ -204,7 +211,7 @@
 
     <article class="media-card">
         <div class="media-img-box">
-            <img src="{% static 'autogest_app/images/inicio-drift-rally.png' %}" alt="Oficina ampla com viaturas exclusivas">
+            <img src="{% static 'autogest_app/images/inicio-oficina.jpg' %}" alt="Oficina ampla com viaturas exclusivas">
             <span class="media-chip">Oficina Exclusiva</span>
         </div>
         <div class="media-content">
@@ -216,4 +223,245 @@
         </div>
     </article>
 </section>
+
+<!-- DASHBOARD ANALÍTICO (MongoDB - estatisticas_vendas) -->
+<section class="panel" style="margin-top: 2rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem;">
+        <div>
+            <h3 style="margin-bottom: 0.2rem;">Dashboard de Vendas (MongoDB)</h3>
+            <p style="color: var(--text-sub); font-size: 0.88rem;">
+                Indicadores pré-calculados no PostgreSQL e sincronizados periodicamente para a coleção <code>estatisticas_vendas</code>.
+            </p>
+        </div>
+        <span class="top-badge">Leitura direta NoSQL</span>
+    </div>
+
+    {% if estatisticas_mongo %}
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem;">
+        {% for est in estatisticas_mongo %}
+        <div class="card" style="padding: 1.15rem; border: 1px solid var(--border-subtle); border-radius: 12px; background: var(--bg-card-2);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+                <strong style="color: var(--accent); text-transform: uppercase; font-size: 0.82rem; letter-spacing: 0.5px;">
+                    {% if est.tipo == 'ultima_hora' %}Última Hora (Em Tempo Real)
+                    {% elif est.tipo == 'dia_anterior' %}Dia Anterior
+                    {% elif est.tipo == 'semana_anterior' %}Semana Anterior
+                    {% elif est.tipo == 'mes_anterior' %}Mês Anterior
+                    {% else %}{{ est.tipo }}{% endif %}
+                </strong>
+            </div>
+            {% if est.dados %}
+            <ul style="list-style: none; display: flex; flex-direction: column; gap: 0.45rem; font-size: 0.86rem;">
+                <li style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-subtle); padding-bottom: 0.3rem;">
+                    <span>Total Faturas</span>
+                    <strong>{{ est.dados.total_faturas|default:0 }}</strong>
+                </li>
+                <li style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-subtle); padding-bottom: 0.3rem;">
+                    <span>Volume Faturado (c/ IVA)</span>
+                    <strong style="color: var(--success);">{{ est.dados.volume_faturado_com_iva|default:0|floatformat:2 }} €</strong>
+                </li>
+                <li style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-subtle); padding-bottom: 0.3rem;">
+                    <span>Viaturas Vendidas</span>
+                    <strong>{{ est.dados.viaturas_vendidas|default:0 }}</strong>
+                </li>
+                <li style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-subtle); padding-bottom: 0.3rem;">
+                    <span>Serviços Faturados</span>
+                    <strong>{{ est.dados.servicos_faturados|default:0 }}</strong>
+                </li>
+                <li style="display: flex; justify-content: space-between;">
+                    <span>Peças Vendidas</span>
+                    <strong>{{ est.dados.pecas_vendidas|default:0 }} un.</strong>
+                </li>
+            </ul>
+            {% else %}
+            <p style="color: var(--text-sub); font-size: 0.85rem;">Sem vendas registadas neste período.</p>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p style="color: var(--text-sub); font-size: 0.9rem;">
+        Ainda não existem estatísticas sincronizadas no MongoDB. Execute <code>python manage.py popular_mongo</code> e <code>popular_mongo_hora</code>.
+    </p>
+    {% endif %}
+</section>
+
+<!-- CATÁLOGO PÚBLICO (Stand & Peças via Vistas PostgreSQL) -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1.5rem; margin-top: 1.5rem;">
+    <section class="panel">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+            <h3>Viaturas Disponíveis no Stand</h3>
+            <a href="{% url 'veiculos' %}" class="btn-ghost" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;">Ver todas</a>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Viatura</th>
+                        <th>Ano</th>
+                        <th>Combustível</th>
+                        <th>Preço</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for v in veiculos_destaque %}
+                    <tr>
+                        <td><strong>{{ v.3 }} {{ v.4 }}</strong></td>
+                        <td>{{ v.5 }}</td>
+                        <td>{{ v.6 }}</td>
+                        <td><strong style="color: var(--accent);">{{ v.7|default:"Sob consulta" }} €</strong></td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4" style="text-align: center; color: var(--text-sub);">Sem viaturas disponíveis no stand.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="panel">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+            <h3>Peças &amp; Kits em Stock</h3>
+            <a href="{% url 'componentes' %}" class="btn-ghost" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;">Ver inventário</a>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Peça</th>
+                        <th>Categoria</th>
+                        <th>Stock</th>
+                        <th>Preço</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in pecas_destaque %}
+                    <tr>
+                        <td><strong>{{ p.1 }}</strong></td>
+                        <td>{{ p.4 }}</td>
+                        <td>{{ p.2 }} un.</td>
+                        <td><strong style="color: var(--success);">{{ p.3 }} €</strong></td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4" style="text-align: center; color: var(--text-sub);">Sem peças registadas.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<!-- RESUMO POR MARCA (Vista Materializada) -->
+<section class="panel" style="margin-top: 1.5rem;">
+    <h3 style="margin-bottom: 0.85rem;">Resumo do Parque Automóvel por Marca</h3>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Marca</th>
+                    <th>Total Viaturas</th>
+                    <th>Disponíveis no Stand</th>
+                    <th>Preço Médio</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for m in resumo_marcas|slice:":8" %}
+                <tr>
+                    <td><strong>{{ m.0 }}</strong></td>
+                    <td>{{ m.1 }}</td>
+                    <td><strong style="color: var(--success);">{{ m.2 }}</strong></td>
+                    <td>{{ m.3 }} €</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" style="text-align: center; color: var(--text-sub);">Sem dados agregados disponíveis.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- AUTO-REGISTO DE CLIENTE (Perfil Público) + AVALIAÇÕES (MongoDB) -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1.5rem; margin-top: 1.5rem;">
+    {% if perfil_atual == 'publico' %}
+    <section class="panel">
+        <h3 style="margin-bottom: 0.4rem;">Criar Conta de Cliente</h3>
+        <p style="color: var(--text-sub); font-size: 0.86rem; margin-bottom: 1rem;">
+            Registe-se para passar ao perfil <strong>Cliente Autenticado</strong> e agendar serviços ou comprar peças e viaturas.
+        </p>
+        <form method="post" action="{% url 'index' %}">
+            {% csrf_token %}
+            {{ form_registo.as_p }}
+            <button type="submit" class="btn-primary" style="width: 100%; margin-top: 0.5rem;">
+                Registar e Entrar como Cliente
+            </button>
+        </form>
+    </section>
+    {% endif %}
+
+    <section class="panel">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 0.85rem;">
+            <h3 style="margin: 0;">Avaliações de Clientes (MongoDB)</h3>
+            {% if perfil_atual == 'cliente' %}
+            <button type="button" class="btn-primary" style="padding: 0.42rem 0.9rem; font-size: 0.84rem;"
+                onclick="document.getElementById('modalAvaliacaoStand').classList.add('active')">
+                + Deixar Avaliação
+            </button>
+            {% endif %}
+        </div>
+        {% if avaliacoes %}
+        <div style="display: flex; flex-direction: column; gap: 0.85rem;">
+            {% for a in avaliacoes %}
+            <div class="card" style="padding: 1rem; border: 1px solid var(--border-subtle); border-radius: 10px; background: var(--bg-card-2);">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 0.35rem;">
+                    <strong>{{ a.autor }}</strong>
+                    <span style="color: var(--accent); font-weight: 700;">{{ a.classificacao }} / 5 ★</span>
+                </div>
+                <p style="color: var(--text-sub); font-size: 0.88rem;">{{ a.comentario }}</p>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p style="color: var(--text-sub); font-size: 0.9rem;">Ainda não existem avaliações públicas registadas em <code>avaliacoes_stand</code>.</p>
+        {% endif %}
+    </section>
+</div>
+
+{% if perfil_atual == 'cliente' %}
+<div id="modalAvaliacaoStand" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-card" style="text-align: left;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+            <h3 style="margin: 0;">Avaliar o Stand / Oficina</h3>
+            <button type="button" class="btn-ghost" style="padding: 0.35rem 0.75rem;"
+                onclick="document.getElementById('modalAvaliacaoStand').classList.remove('active')">Fechar</button>
+        </div>
+        <form method="post" action="{% url 'avaliacao_stand' %}">
+            {% csrf_token %}
+            <p>
+                <label>Autor:</label>
+                <input type="text" value="{{ utilizador_nome|default:utilizador_username }}" readonly style="opacity: 0.75;">
+            </p>
+            <p>
+                <label for="avalClassificacao">Classificação:</label>
+                <select name="classificacao" id="avalClassificacao" required>
+                    <option value="5">5 ★ — Excelente</option>
+                    <option value="4">4 ★ — Muito Bom</option>
+                    <option value="3">3 ★ — Bom</option>
+                    <option value="2">2 ★ — Razoável</option>
+                    <option value="1">1 ★ — Fraco</option>
+                </select>
+            </p>
+            <p>
+                <label for="avalComentario">Comentário:</label>
+                <textarea name="comentario" id="avalComentario" rows="4" required placeholder="Partilhe a sua experiência com o stand, oficina ou tuning..."></textarea>
+            </p>
+            <button type="submit" class="btn-primary" style="width: 100%; margin-top: 0.5rem;">Publicar Avaliação</button>
+        </form>
+    </div>
+</div>
+{% endif %}
 {% endblock %}

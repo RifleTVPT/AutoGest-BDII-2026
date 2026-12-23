@@ -1,4 +1,5 @@
 {% extends "base_generic.html" %}
+{% load static %}
 
 {% block title %}AutoGest — Tuning (NoSQL){% endblock %}
 
@@ -32,25 +33,29 @@
         border: 1px solid var(--border-subtle);
         border-radius: 12px;
         overflow: hidden;
+        display: flex;
+        flex-direction: column;
     }
 
     .compare-pair {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 2px;
+        gap: 3px;
         background: var(--bg-body);
     }
 
     .compare-slot {
         position: relative;
-        height: 195px;
+        aspect-ratio: 16 / 10;
         overflow: hidden;
+        background: #090e1a;
     }
 
     .compare-slot img {
         width: 100%;
         height: 100%;
         object-fit: cover;
+        object-position: center 65%;
         display: block;
     }
 
@@ -64,10 +69,11 @@
         font-size: 0.72rem;
         font-weight: 800;
         text-transform: uppercase;
+        letter-spacing: 0.04em;
     }
 
     .tag-before {
-        background: rgba(7, 11, 20, 0.85);
+        background: rgba(7, 11, 20, 0.88);
         color: #e2e8f0;
         border: 1px solid var(--border-subtle);
     }
@@ -79,6 +85,10 @@
 
     .compare-body {
         padding: 1.2rem;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
     }
 
     .compare-stats {
@@ -91,19 +101,6 @@
         font-size: 0.88rem;
         font-weight: 700;
     }
-
-    .tuning-bottom {
-        display: grid;
-        grid-template-columns: 380px 1fr;
-        gap: 1.75rem;
-        align-items: start;
-    }
-
-    @media (max-width: 1020px) {
-        .tuning-bottom {
-            grid-template-columns: 1fr;
-        }
-    }
 </style>
 {% endblock %}
 
@@ -113,45 +110,101 @@
     <p style="color: #cbd5e1; max-width: 720px;">
         Comparações visuais Antes e Depois e registo documental de mapas, potência e modificações em MongoDB.
     </p>
-    <a href="{% url 'tuning_pedido' %}" class="btn-primary" style="margin-top: 1rem;">Registar projeto</a>
+    <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1.1rem;">
+        {% if perfil_atual != 'publico' %}
+        <a href="{% url 'tuning_pedido' %}" class="btn-primary">Pedir / Registar Projeto Tuning</a>
+        {% else %}
+        <a href="{% url 'login' %}" class="btn-primary">Iniciar Sessão para Pedir Tuning</a>
+        {% endif %}
+    </div>
 </section>
 
-<section class="panel">
-    <h3>Transformações</h3>
+<!-- 4 Transformações Visuais (2x2 sem cortes excessivos) -->
+<section class="panel" style="margin-bottom: 1.5rem;">
+    <h3 style="margin-bottom: 1rem;">Transformações Reais da Oficina</h3>
     <div class="compare-grid">
-        {% load static %}
-        <article class="compare-card gallery-project">
+        <article class="compare-card">
             <div class="compare-pair">
-                <div class="compare-slot"><h3>Antes</h3><img src="{% static 'autogest_app/images/patrol-antes.png' %}" alt="Patrol antes" style="object-fit: cover;"></div>
-                <div class="compare-slot"><h3>Depois</h3><img src="{% static 'autogest_app/images/patrol-depois.png' %}" alt="Patrol depois" style="object-fit: cover;"></div>
+                <div class="compare-slot">
+                    <img src="{% static 'autogest_app/images/patrol-antes.jpg' %}" alt="Nissan Patrol antes">
+                    <span class="tag-before">Antes</span>
+                </div>
+                <div class="compare-slot">
+                    <img src="{% static 'autogest_app/images/patrol-depois.jpg' %}" alt="Nissan Patrol depois">
+                    <span class="tag-after">Depois</span>
+                </div>
+            </div>
+            <div class="compare-body">
+                <h4>Nissan Patrol GR — Preparação Off-Road</h4>
+                <p style="color: var(--text-sub); font-size: 0.86rem;">Suspensão elevada +4", snorkel, pneus 35" mud-terrain e reforço de transmissão.</p>
             </div>
         </article>
-        <article class="compare-card gallery-project">
+
+        <article class="compare-card">
             <div class="compare-pair">
-                <div class="compare-slot"><h3>Antes</h3><img src="{% static 'autogest_app/images/yaris-antes.png' %}" alt="Yaris antes" style="object-fit: cover;"></div>
-                <div class="compare-slot"><h3>Depois</h3><img src="{% static 'autogest_app/images/yaris-depois.png' %}" alt="Yaris depois" style="object-fit: cover;"></div>
+                <div class="compare-slot">
+                    <img src="{% static 'autogest_app/images/yaris-antes.jpg' %}" alt="Toyota GR Yaris antes">
+                    <span class="tag-before">Antes</span>
+                </div>
+                <div class="compare-slot">
+                    <img src="{% static 'autogest_app/images/yaris-depois.jpg' %}" alt="Toyota GR Yaris depois">
+                    <span class="tag-after">Depois</span>
+                </div>
+            </div>
+            <div class="compare-body">
+                <h4>Toyota GR Yaris — Spec Rally</h4>
+                <p style="color: var(--text-sub); font-size: 0.86rem;">Kit aerodinâmico WRC, diferenciais afinados, eletrónica Stage 2 e jantes forjadas.</p>
             </div>
         </article>
-        <article class="compare-card gallery-project">
+
+        <article class="compare-card">
             <div class="compare-pair">
-                <div class="compare-slot"><h3>Antes</h3><img src="{% static 'autogest_app/images/gtr-antes.png' %}" alt="GTR antes" style="object-fit: cover;"></div>
-                <div class="compare-slot"><h3>Depois</h3><img src="{% static 'autogest_app/images/gtr-depois.png' %}" alt="GTR depois" style="object-fit: cover;"></div>
+                <div class="compare-slot">
+                    <img src="{% static 'autogest_app/images/gtr-antes.jpg' %}" alt="Nissan GT-R antes">
+                    <span class="tag-before">Antes</span>
+                </div>
+                <div class="compare-slot">
+                    <img src="{% static 'autogest_app/images/gtr-depois.jpg' %}" alt="Nissan GT-R depois">
+                    <span class="tag-after">Depois</span>
+                </div>
+            </div>
+            <div class="compare-body">
+                <h4>Nissan GT-R R35 — Widebody &amp; Track</h4>
+                <p style="color: var(--text-sub); font-size: 0.86rem;">Turbos híbridos, intercooler frontal, escape titânio e kit widebody completo.</p>
+            </div>
+        </article>
+
+        <article class="compare-card">
+            <div class="compare-pair">
+                <div class="compare-slot">
+                    <img src="{% static 'autogest_app/images/inicio-drift-publico.jpg' %}" alt="BMW E46 antes">
+                    <span class="tag-before">Antes</span>
+                </div>
+                <div class="compare-slot">
+                    <img src="{% static 'autogest_app/images/inicio-drift-rally.jpg' %}" alt="BMW E46 depois">
+                    <span class="tag-after">Depois</span>
+                </div>
+            </div>
+            <div class="compare-body">
+                <h4>BMW E46 — Setup Drift &amp; Pista</h4>
+                <p style="color: var(--text-sub); font-size: 0.86rem;">Ângulo de viragem aumentado, travão de mão hidráulico, autoblocante e mapa de pista.</p>
             </div>
         </article>
     </div>
 </section>
 
-<section class="panel">
-    <h3>Galeria Antes &amp; Depois</h3>
+<!-- Galeria Antes & Depois (4 Projetos em 2x2) -->
+<section class="panel" style="margin-bottom: 1.5rem;">
+    <h3 style="margin-bottom: 1rem;">Galeria Antes &amp; Depois (Resultados em Banco de Potência)</h3>
     <div class="compare-grid">
         <article class="compare-card">
             <div class="compare-pair">
                 <div class="compare-slot">
-                    <img src="https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1400&q=90" alt="Antes da preparação">
+                    <img src="https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1400&q=90" alt="Porsche antes">
                     <span class="tag-before">Antes</span>
                 </div>
                 <div class="compare-slot">
-                    <img src="https://images.unsplash.com/photo-1617814076367-b759c7d7e738?auto=format&fit=crop&w=1400&q=90" alt="Depois da preparação">
+                    <img src="https://images.unsplash.com/photo-1617814076367-b759c7d7e738?auto=format&fit=crop&w=1400&q=90" alt="AMG GT depois">
                     <span class="tag-after">Depois</span>
                 </div>
             </div>
@@ -170,11 +223,11 @@
         <article class="compare-card">
             <div class="compare-pair">
                 <div class="compare-slot">
-                    <img src="https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=1400&q=90" alt="Antes do setup">
+                    <img src="https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=1400&q=90" alt="Camaro antes">
                     <span class="tag-before">Antes</span>
                 </div>
                 <div class="compare-slot">
-                    <img src="https://images.unsplash.com/photo-1544636331-e26879cd4d9b?auto=format&fit=crop&w=1400&q=90" alt="Depois do setup">
+                    <img src="https://images.unsplash.com/photo-1544636331-e26879cd4d9b?auto=format&fit=crop&w=1400&q=90" alt="Setup final depois">
                     <span class="tag-after">Depois</span>
                 </div>
             </div>
@@ -189,51 +242,140 @@
                 </div>
             </div>
         </article>
+
+        <article class="compare-card">
+            <div class="compare-pair">
+                <div class="compare-slot">
+                    <img src="{% static 'autogest_app/images/yaris-antes.jpg' %}" alt="GR Yaris antes">
+                    <span class="tag-before">Antes</span>
+                </div>
+                <div class="compare-slot">
+                    <img src="{% static 'autogest_app/images/yaris-depois.jpg' %}" alt="GR Yaris rally">
+                    <span class="tag-after">Depois</span>
+                </div>
+            </div>
+            <div class="compare-body">
+                <h4>Toyota GR Yaris — Stage 2 Rally</h4>
+                <p style="color: var(--text-sub); font-size: 0.88rem;">
+                    Downpipe desportivo, intercooler de alta capacidade, mapa 98 octanas e suspensão de competição.
+                </p>
+                <div class="compare-stats">
+                    <span style="color: var(--text-sub);">Original: 261 CV</span>
+                    <span style="color: var(--success);">Final: 345 CV</span>
+                </div>
+            </div>
+        </article>
+
+        <article class="compare-card">
+            <div class="compare-pair">
+                <div class="compare-slot">
+                    <img src="{% static 'autogest_app/images/gtr-antes.jpg' %}" alt="GT-R R35 antes">
+                    <span class="tag-before">Antes</span>
+                </div>
+                <div class="compare-slot">
+                    <img src="{% static 'autogest_app/images/gtr-depois.jpg' %}" alt="GT-R R35 depois">
+                    <span class="tag-after">Depois</span>
+                </div>
+            </div>
+            <div class="compare-body">
+                <h4>Nissan GT-R R35 — Stage 3 Biturbo</h4>
+                <p style="color: var(--text-sub); font-size: 0.88rem;">
+                    Injetores de alto débito, bombas duplas, turbos híbridos e calibração E85 em banco de potência.
+                </p>
+                <div class="compare-stats">
+                    <span style="color: var(--text-sub);">Original: 570 CV</span>
+                    <span style="color: var(--success);">Final: 820 CV</span>
+                </div>
+            </div>
+        </article>
     </div>
 </section>
 
-<div class="tuning-bottom">
-    <aside class="panel">
-        <h3>Nova Ficha Tuning (MongoDB)</h3>
-        <form method="post" action="{% url 'tuning' %}">
-            {% csrf_token %}
-            {{ form.as_p }}
-            <button type="submit" class="btn-primary" style="width: 100%; margin-top: 0.5rem;">
-                Guardar Projeto em MongoDB
-            </button>
-        </form>
-    </aside>
-
-    <section class="panel">
-        <h3>Projetos Registados no MongoDB</h3>
-        <div class="table-wrap">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Veículo Ref.</th>
-                        <th>Projeto</th>
-                        <th>Potência Original</th>
-                        <th>Potência Modificada</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for p in projetos %}
-                    <tr>
-                        <td>#{{ p.id_veiculo_ref }}</td>
-                        <td><strong>{{ p.nome_projeto }}</strong></td>
-                        <td>{{ p.potencia_original }} CV</td>
-                        <td><strong style="color: var(--success);">{{ p.potencia_alterada }} CV</strong></td>
-                    </tr>
-                    {% empty %}
-                    <tr>
-                        <td colspan="4" style="text-align: center; color: var(--text-sub); padding: 2rem;">
-                            Nenhum projeto de tuning gravado no MongoDB.
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+<!-- Listagem de Projetos Registados no MongoDB + Filtro -->
+<section class="panel">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem;">
+        <div>
+            <h3>Projetos Registados no MongoDB</h3>
+            <p style="color: var(--text-sub); font-size: 0.86rem;">
+                Consulta pública dos projetos documentais e ganhos de potência armazenados na coleção <code>projetos_tuning</code>.
+            </p>
         </div>
-    </section>
-</div>
+        <form method="get" style="display: flex; gap: 0.5rem; align-items: center;">
+            <input type="text" id="q_projeto" name="projeto" value="{{ q_projeto }}" placeholder="Filtrar por nome ou alteração..." style="padding: 0.45rem 0.75rem; min-width: 240px;">
+            <button type="submit" class="btn-primary" style="padding: 0.45rem 0.9rem;">Filtrar</button>
+            {% if q_projeto %}
+            <a href="{% url 'tuning' %}" class="btn-ghost" style="padding: 0.45rem 0.9rem;">Limpar</a>
+            {% endif %}
+        </form>
+    </div>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Veículo Ref.</th>
+                    <th>Projeto</th>
+                    <th>Estado</th>
+                    <th>Potência Original</th>
+                    <th>Potência Modificada</th>
+                    <th>Detalhes das Alterações</th>
+                    <th>Evolução</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in projetos %}
+                <tr>
+                    <td class="nowrap">#{{ p.id_veiculo_ref }}</td>
+                    <td><strong>{{ p.nome_projeto }}</strong></td>
+                    <td class="nowrap"><span class="status-badge">{{ p.estado|default:"Em Curso" }}</span></td>
+                    <td class="nowrap">{{ p.potencia_original }} CV</td>
+                    <td class="nowrap"><strong style="color: var(--success);">{{ p.potencia_alterada }} CV</strong></td>
+                    <td>{{ p.detalhes_modificacao|default:"—" }}</td>
+                    <td class="nowrap">
+                        <a href="{% url 'tuning_detalhe' p.id %}" class="btn-ghost" style="padding: 0.32rem 0.65rem; font-size: 0.8rem;">Ver Evolução</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" style="text-align: center; color: var(--text-sub); padding: 2rem;">
+                        Nenhum projeto de tuning encontrado no MongoDB.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function () {
+        const inpProj = document.getElementById('q_projeto');
+        const tbody = document.querySelector('.table-wrap tbody');
+        if (!inpProj || !tbody) return;
+
+        const cache = Array.from(tbody.querySelectorAll('tr')).map((tr) => {
+            const cells = tr.querySelectorAll('td');
+            if (cells.length < 6) return null;
+            return {
+                tr,
+                texto: (cells[1].textContent + ' ' + cells[5].textContent).toLowerCase(),
+            };
+        }).filter(Boolean);
+
+        let timer = null;
+        function filtrar() {
+            const q = inpProj.value.trim().toLowerCase();
+            for (let i = 0; i < cache.length; i++) {
+                cache[i].tr.style.display = (!q || cache[i].texto.includes(q)) ? '' : 'none';
+            }
+        }
+
+        inpProj.addEventListener('input', function () {
+            clearTimeout(timer);
+            timer = setTimeout(filtrar, 180);
+        });
+    })();
+</script>
 {% endblock %}

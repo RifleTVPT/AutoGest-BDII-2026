@@ -1,28 +1,349 @@
 {% extends "base_generic.html" %}
 {% block content %}
 <div class="management-layout">
-    <div class="card">
+    <div class="panel">
         <h2>Registar Fornecedor</h2>
         <form method="post">
             {% csrf_token %}
             {{ form.as_p }}
-            <button type="submit" class="btn" style="width: 100%; margin-top: 1rem;">Guardar</button>
+            <button type="submit" class="btn-primary" style="width: 100%; margin-top: 1rem;">Guardar Fornecedor</button>
         </form>
+
+        {% if perfil_atual == 'comercial' or perfil_atual == 'admin' %}
+        <div style="margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 0.6rem;">
+            <button type="button" class="btn-primary" style="width: 100%;"
+                onclick="document.getElementById('modalFaturaFornecedor').classList.add('active')">
+                + Registar Fatura de Fornecedor
+            </button>
+            <button type="button" class="btn-ghost" style="width: 100%;"
+                onclick="document.getElementById('modalHistoricoFaturas').classList.add('active')">
+                Histórico de Faturas de Fornecedor
+            </button>
+        </div>
+        {% endif %}
     </div>
-    <div class="card">
-        <h2>Fornecedores Parceiros</h2>
-        <div class="table-responsive">
-            <table>
-                <thead><tr><th>ID</th><th>Nome</th><th>Contacto</th><th>NIF</th></tr></thead>
+
+    <div class="panel">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem;">
+            <h2>Fornecedores Parceiros</h2>
+            <input type="text" id="q_fornecedor" placeholder="Filtrar por nome, NIF ou contacto..." style="padding: 0.45rem 0.75rem; min-width: 240px;">
+        </div>
+        <div class="table-wrap">
+            <table id="tabelaFornecedores">
+                <thead><tr><th>ID</th><th>Nome</th><th>Contacto</th><th>NIF</th>{% if perfil_atual == 'comercial' or perfil_atual == 'admin' %}<th>Ações</th>{% endif %}</tr></thead>
                 <tbody>
                     {% for f in fornecedores %}
-                    <tr><td>#{{ f.0 }}</td><td>{{ f.1 }}</td><td>{{ f.2 }}</td><td>{{ f.3 }}</td></tr>
+                    <tr>
+                        <td class="nowrap">#{{ f.0 }}</td>
+                        <td><strong>{{ f.1 }}</strong></td>
+                        <td class="nowrap">{{ f.2 }}</td>
+                        <td class="nowrap"><code>{{ f.3 }}</code></td>
+                        {% if perfil_atual == 'comercial' or perfil_atual == 'admin' %}
+                        <td class="nowrap">
+                            <div style="display: inline-flex; gap: 0.4rem; align-items: center;">
+                                <a href="{% url 'editar_fornecedor' f.0 %}" class="btn-ghost" style="padding: 0.3rem 0.65rem; font-size: 0.8rem;">Editar</a>
+                                <form method="post" action="{% url 'eliminar_fornecedor' f.0 %}"
+                                    onsubmit="return confirm('Tem a certeza que pretende eliminar este fornecedor?');">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn-danger" style="padding: 0.3rem 0.65rem; font-size: 0.8rem;">Remover</button>
+                                </form>
+                            </div>
+                        </td>
+                        {% endif %}
+                    </tr>
                     {% empty %}
-                    <tr><td colspan="4" style="text-align:center; color:var(--text-muted);">Sem fornecedores registados.</td></tr>
+                    <tr><td colspan="{% if perfil_atual == 'comercial' or perfil_atual == 'admin' %}5{% else %}4{% endif %}" style="text-align:center; color:var(--text-muted); padding: 1.5rem;">Sem fornecedores registados.</td></tr>
                     {% endfor %}
                 </tbody>
             </table>
         </div>
     </div>
 </div>
+
+{% if perfil_atual == 'comercial' or perfil_atual == 'admin' %}
+<!-- Modal Registar Fatura de Fornecedor -->
+<div id="modalFaturaFornecedor" class="modal-overlay">
+    <div class="modal-card" style="max-width: 620px; width: 95%; max-height: 90vh; overflow-y: auto;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+            <h2 style="margin: 0;">Registar Fatura de Fornecedor</h2>
+            <button type="button" class="btn-ghost" onclick="document.getElementById('modalFaturaFornecedor').classList.remove('active')">Fechar</button>
+        </div>
+        <p style="color: var(--text-sub); font-size: 0.85rem; margin-bottom: 1rem;">
+            Gera uma fatura em <code>fatura_fornecedor</code> e soma a quantidade ao <em>stock</em> da peça (sem afetar o dashboard de vendas).
+        </p>
+        <form method="post" onsubmit="return confirm('Pretende registar esta fatura de fornecedor e atualizar o stock da peça?');">
+            {% csrf_token %}
+            <input type="hidden" name="acao" value="registo_fatura_fornecedor">
+
+            <p>
+                <label for="id_forn_fat">Fornecedor:</label>
+                <select id="id_forn_fat" name="id_fornecedor" required>
+                    <option value="">— Selecione um fornecedor —</option>
+                    {% for f in fornecedores %}
+                    <option value="{{ f.0 }}">#{{ f.0 }} — {{ f.1 }} ({{ f.3 }})</option>
+                    {% endfor %}
+                </select>
+            </p>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                <p>
+                    <label for="num_fatura_origem">N.º Fatura (Automático):</label>
+                    <input type="text" id="num_fatura_origem" name="num_fatura_origem" placeholder="Gerado automaticamente (FT-FORN-...)" readonly style="opacity: 0.75; cursor: not-allowed;">
+                </p>
+                <p>
+                    <label for="data_recepcao">Data de Receção:</label>
+                    <input type="date" id="data_recepcao" name="data_recepcao">
+                </p>
+            </div>
+
+            <div id="linhasFaturaContainer">
+                <div class="linha-fatura-item" style="border: 1px solid var(--border-subtle); border-radius: 10px; padding: 0.85rem; margin-bottom: 0.75rem; background: rgba(255,255,255,0.02);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.45rem;">
+                        <strong class="linha-titulo" style="font-size: 0.86rem; color: var(--accent);">Peça #1</strong>
+                        <button type="button" class="btn-danger btn-remover-linha" style="display: none; padding: 0.2rem 0.5rem; font-size: 0.75rem;">Remover</button>
+                    </div>
+                    <p>
+                        <label>Código da Peça:</label>
+                        <input type="text" class="inp-cod-peca" name="cod_peca" placeholder="Ex.: PC-00001 ou novo código" required autocomplete="off">
+                        <small class="peca-status-msg" style="display: block; margin-top: 0.35rem; font-size: 0.8rem; color: var(--text-sub);"></small>
+                    </p>
+                    <p>
+                        <label>Designação da Peça:</label>
+                        <input type="text" class="inp-designacao" name="designacao" placeholder="Preenchido automaticamente se existir" required>
+                    </p>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                        <p>
+                            <label>Categoria:</label>
+                            <select class="inp-categoria" name="categoria">
+                                <option value="Filtros e Óleos">Filtros e Óleos</option>
+                                <option value="Travagem">Travagem</option>
+                                <option value="Suspensão">Suspensão</option>
+                                <option value="Motor & Escape">Motor &amp; Escape</option>
+                                <option value="Eletrónica/ECU">Eletrónica/ECU</option>
+                                <option value="Pneus & Jantes">Pneus &amp; Jantes</option>
+                                <option value="Outros">Outros</option>
+                            </select>
+                        </p>
+                        <p>
+                            <label>Taxa de IVA:</label>
+                            <select class="inp-iva" name="id_iva">
+                                <option value="3">23% — Taxa Normal</option>
+                                <option value="2">13% — Taxa Intermédia</option>
+                                <option value="1">6% — Taxa Reduzida</option>
+                            </select>
+                        </p>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                        <p>
+                            <label>Preço de Revenda (€):</label>
+                            <input type="number" class="inp-preco" name="preco_venda" min="0" step="0.01" placeholder="Ex.: 45.00" required>
+                            <small style="display: block; margin-top: 0.25rem; font-size: 0.76rem; color: var(--text-sub);">Custo ao fornecedor calculado automaticamente (Preço Revenda − IVA da peça).</small>
+                        </p>
+                        <p>
+                            <label>Quantidade:</label>
+                            <input type="number" class="inp-qtd" name="quantidade_comprada" min="1" value="10" required>
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <button type="button" id="btnAddLinhaFatura" class="btn-ghost" style="width: 100%; margin-bottom: 0.6rem;">+ Adicionar outra peça à fatura</button>
+            <button type="submit" class="btn-primary" style="width: 100%;">Registar Fatura e Dar Entrada</button>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Histórico de Faturas de Fornecedor -->
+<div id="modalHistoricoFaturas" class="modal-overlay {% if detalhe_id %}active{% endif %}">
+    <div class="modal-card" style="max-width: 1120px; width: 96%; max-height: 90vh; overflow-y: auto;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+            <h2 style="margin: 0;">Histórico de Faturas de Fornecedor</h2>
+            <a href="{% url 'fornecedores' %}" class="btn-ghost"
+               onclick="event.preventDefault(); document.getElementById('modalHistoricoFaturas').classList.remove('active');">Fechar</a>
+        </div>
+
+        {% if detalhe_id and linhas_fatura_detalhe %}
+        <div style="background: rgba(249, 115, 22, 0.08); border: 1px solid rgba(249, 115, 22, 0.35); border-radius: 10px; padding: 0.9rem; margin-bottom: 1rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                <strong>Linhas da Fatura de Fornecedor #{{ detalhe_id }}</strong>
+                <a href="{% url 'fornecedores' %}" class="btn-ghost" style="padding: 0.25rem 0.6rem; font-size: 0.78rem;">Limpar Seleção</a>
+            </div>
+            <div class="table-wrap">
+                <table style="font-size: 0.84rem;">
+                    <thead>
+                        <tr><th>Peça</th><th>Designação</th><th>Qtd.</th><th>Custo Unit.</th><th>Revenda</th><th>IVA</th><th>Total Pago (€)</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for l in linhas_fatura_detalhe %}
+                        <tr>
+                            <td class="nowrap"><code>{{ l.1 }}</code></td>
+                            <td>{{ l.2 }}</td>
+                            <td class="nowrap">{{ l.3 }}</td>
+                            <td class="nowrap">{{ l.4 }} €</td>
+                            <td class="nowrap">{{ l.7 }} €</td>
+                            <td class="nowrap">{{ l.5 }}%</td>
+                            <td class="nowrap"><strong>{{ l.6 }} €</strong></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>ID</th><th>N.º Origem</th><th>Fornecedor</th><th>Data</th><th>Total c/ IVA</th><th>Ações</th></tr>
+                </thead>
+                <tbody>
+                    {% for ff in faturas_fornecedor %}
+                    <tr>
+                        <td class="nowrap">#{{ ff.0 }}</td>
+                        <td class="nowrap"><code>{{ ff.1 }}</code></td>
+                        <td>{{ ff.4 }}</td>
+                        <td class="nowrap">{{ ff.2 }}</td>
+                        <td class="nowrap"><strong style="color: var(--success);">{{ ff.3 }} €</strong></td>
+                        <td class="nowrap"><a href="?detalhe={{ ff.0 }}" class="btn-ghost" style="padding: 0.28rem 0.6rem; font-size: 0.8rem;">Ver Linhas</a></td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding: 1.5rem;">Sem faturas de fornecedor registadas.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function () {
+        const inp = document.getElementById('q_fornecedor');
+        const tbody = document.querySelector('#tabelaFornecedores tbody');
+        if (inp && tbody) {
+            const cache = Array.from(tbody.querySelectorAll('tr')).map((tr) => {
+                const cells = tr.querySelectorAll('td');
+                if (cells.length < 4) return null;
+                return { tr, texto: tr.textContent.toLowerCase() };
+            }).filter(Boolean);
+
+            let timer = null;
+            inp.addEventListener('input', function () {
+                clearTimeout(timer);
+                timer = setTimeout(function () {
+                    const q = inp.value.trim().toLowerCase();
+                    for (let i = 0; i < cache.length; i++) {
+                        cache[i].tr.style.display = (!q || cache[i].texto.includes(q)) ? '' : 'none';
+                    }
+                }, 180);
+            });
+        }
+
+        const dataInp = document.getElementById('data_recepcao');
+        if (dataInp && !dataInp.value) {
+            dataInp.value = new Date().toISOString().split('T')[0];
+        }
+
+        const container = document.getElementById('linhasFaturaContainer');
+        const btnAdd = document.getElementById('btnAddLinhaFatura');
+
+        function atualizarNumeracaoLinhas() {
+            if (!container) return;
+            const itens = container.querySelectorAll('.linha-fatura-item');
+            itens.forEach(function (bloco, idx) {
+                bloco.querySelector('.linha-titulo').textContent = 'Peça #' + (idx + 1);
+                const btnRem = bloco.querySelector('.btn-remover-linha');
+                if (btnRem) btnRem.style.display = itens.length > 1 ? 'inline-block' : 'none';
+            });
+        }
+
+        function ligarEventosLinha(bloco) {
+            const codInp = bloco.querySelector('.inp-cod-peca');
+            const statusMsg = bloco.querySelector('.peca-status-msg');
+            const desigInp = bloco.querySelector('.inp-designacao');
+            const catSel = bloco.querySelector('.inp-categoria');
+            const ivaSel = bloco.querySelector('.inp-iva');
+            const precoInp = bloco.querySelector('.inp-preco');
+            const btnRem = bloco.querySelector('.btn-remover-linha');
+
+            if (btnRem) {
+                btnRem.addEventListener('click', function () {
+                    bloco.remove();
+                    atualizarNumeracaoLinhas();
+                });
+            }
+
+            let tLookup = null;
+            codInp.addEventListener('input', function () {
+                clearTimeout(tLookup);
+                const val = codInp.value.trim();
+                if (!val) {
+                    statusMsg.textContent = '';
+                    return;
+                }
+                tLookup = setTimeout(async function () {
+                    try {
+                        const resp = await fetch("{% url 'peca_lookup_api' %}?cod_peca=" + encodeURIComponent(val));
+                        const d = await resp.json();
+                        if (d.existe) {
+                            desigInp.value = d.designacao || '';
+                            desigInp.readOnly = true;
+                            catSel.value = d.categoria || 'Outros';
+                            catSel.style.pointerEvents = 'none';
+                            catSel.style.opacity = '0.75';
+                            ivaSel.value = String(d.id_iva || 3);
+                            ivaSel.style.pointerEvents = 'none';
+                            ivaSel.style.opacity = '0.75';
+                            precoInp.value = d.preco_unitario || '';
+                            precoInp.readOnly = true;
+                            statusMsg.style.color = '#4ade80';
+                            statusMsg.textContent = `Peça existente (Stock atual: ${d.stock} un.). Dados preenchidos automaticamente; será somado ao stock.`;
+                        } else {
+                            desigInp.readOnly = false;
+                            catSel.style.pointerEvents = '';
+                            catSel.style.opacity = '1';
+                            ivaSel.style.pointerEvents = '';
+                            ivaSel.style.opacity = '1';
+                            precoInp.readOnly = false;
+                            statusMsg.style.color = '#fb923c';
+                            statusMsg.textContent = 'Código novo — preencha os dados da nova peça para a registar no inventário.';
+                        }
+                    } catch (e) {}
+                }, 250);
+            });
+        }
+
+        if (container && btnAdd) {
+            const primeiro = container.querySelector('.linha-fatura-item');
+            if (primeiro) ligarEventosLinha(primeiro);
+
+            btnAdd.addEventListener('click', function () {
+                const modelo = container.querySelector('.linha-fatura-item');
+                if (!modelo) return;
+                const clone = modelo.cloneNode(true);
+                clone.querySelector('.inp-cod-peca').value = '';
+                clone.querySelector('.peca-status-msg').textContent = '';
+                const desig = clone.querySelector('.inp-designacao');
+                desig.value = '';
+                desig.readOnly = false;
+                const cat = clone.querySelector('.inp-categoria');
+                cat.selectedIndex = 0;
+                cat.style.pointerEvents = '';
+                cat.style.opacity = '1';
+                const iva = clone.querySelector('.inp-iva');
+                iva.value = '3';
+                iva.style.pointerEvents = '';
+                iva.style.opacity = '1';
+                const preco = clone.querySelector('.inp-preco');
+                preco.value = '';
+                preco.readOnly = false;
+                clone.querySelector('.inp-qtd').value = '10';
+                container.appendChild(clone);
+                ligarEventosLinha(clone);
+                atualizarNumeracaoLinhas();
+            });
+        }
+    })();
+</script>
 {% endblock %}

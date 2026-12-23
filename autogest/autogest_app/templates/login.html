@@ -1,0 +1,72 @@
+{% extends "base_generic.html" %}
+
+{% block title %}AutoGest — Iniciar Sessão{% endblock %}
+
+{% block content %}
+<div style="max-width: 920px; margin: 1rem auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.5rem;">
+    <section class="panel">
+        <span class="top-badge" style="margin-bottom: 0.75rem; display: inline-block;">Autenticação PostgreSQL</span>
+        <h2 style="margin-bottom: 0.4rem;">Iniciar Sessão</h2>
+        <p style="color: var(--text-sub); font-size: 0.9rem; margin-bottom: 1.25rem;">
+            Introduza as suas credenciais para aceder com o respetivo perfil de permissões na base de dados.
+        </p>
+
+        <form method="post" action="{% url 'login' %}">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button type="submit" class="btn-primary" style="width: 100%; margin-top: 0.5rem;">
+                Entrar na Plataforma
+            </button>
+        </form>
+
+        <p style="color: var(--text-sub); font-size: 0.88rem; margin-top: 1.25rem; text-align: center;">
+            Ainda não tem conta? <a href="{% url 'registo' %}" style="color: var(--accent); font-weight: 700;">Criar conta de cliente</a>
+        </p>
+    </section>
+
+    <section class="panel">
+        <h3 style="margin-bottom: 0.4rem;">Contas de Teste (08_utilizadores_login.sql)</h3>
+        <p style="color: var(--text-sub); font-size: 0.86rem; margin-bottom: 1rem;">
+            Contas pré-carregadas para testar cada role RBAC do PostgreSQL:
+        </p>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Utilizador</th>
+                        <th>Password</th>
+                        <th>Perfil</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><code>cliente1</code></td>
+                        <td><code>1234</code></td>
+                        <td>Cliente Autenticado</td>
+                    </tr>
+                    <tr>
+                        <td><code>cliente2</code></td>
+                        <td><code>1234</code></td>
+                        <td>Cliente Autenticado</td>
+                    </tr>
+                    <tr>
+                        <td><code>comercial1</code></td>
+                        <td><code>1234</code></td>
+                        <td>Gestor Comercial / Stand</td>
+                    </tr>
+                    <tr>
+                        <td><code>mecanico1</code></td>
+                        <td><code>1234</code></td>
+                        <td>Mecânico / Oficina</td>
+                    </tr>
+                    <tr>
+                        <td><code>admin1</code></td>
+                        <td><code>1234</code></td>
+                        <td>Administrador Global</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+{% endblock %}

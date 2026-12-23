@@ -93,7 +93,53 @@
 
         <form method="post" action="{% url 'servicos' %}" id="formServicoOficina" data-form-name="servicoForm">
             {% csrf_token %}
-            {{ form.as_p }}
+            {% if perfil_atual == 'cliente' %}
+                <p>
+                    <label>Cliente:</label>
+                    <input type="text" value="{{ utilizador_nome }} (ID #{{ utilizador_id_cliente }})" readonly style="opacity: 0.75; cursor: not-allowed;">
+                </p>
+                <p>
+                    <label for="selectVeiculoCliente">Veículo:</label>
+                    <select name="veiculo_escolha" id="selectVeiculoCliente" required>
+                        {% for mv in meus_veiculos %}
+                        <option value="{{ mv.0 }}" data-km="{{ mv.10 }}" {% if veiculo_fixo == mv.0 %}selected{% endif %}>
+                            #{{ mv.0 }} — {{ mv.3 }} {{ mv.4 }} ({{ mv.1 }}) [{{ mv.8 }}]
+                        </option>
+                        {% endfor %}
+                        <option value="outro" {% if not meus_veiculos and not veiculo_fixo %}selected{% endif %}>
+                            Outro (Registar novo veículo externo)
+                        </option>
+                    </select>
+                </p>
+                <div id="blocoVeiculoExterno" style="display: none; padding: 0.85rem; margin-bottom: 1rem; border-radius: 10px; background: var(--bg-card-2); border: 1px solid var(--border-subtle);">
+                    <p style="font-size: 0.82rem; color: var(--accent); font-weight: 700; margin-bottom: 0.6rem;">Dados do Novo Veículo Externo</p>
+                    <p><label>Matrícula:</label><input type="text" name="ext_matricula" minlength="8" maxlength="8" placeholder="Ex.: AA-00-AA"></p>
+                    <p><label>VIN (17 caracteres):</label><input type="text" name="ext_vin" minlength="17" maxlength="17" placeholder="17 caracteres sem I/O/Q"></p>
+                    <p><label>Marca:</label><input type="text" name="ext_marca" placeholder="Ex.: BMW"></p>
+                    <p><label>Modelo:</label><input type="text" name="ext_modelo" placeholder="Ex.: Série 3"></p>
+                    <p><label>Ano de fabrico:</label><input type="number" name="ext_ano" min="1886" max="2027" placeholder="Ex.: 2020"></p>
+                    <p style="margin-bottom: 0;"><label>Combustível:</label><input type="text" name="ext_combustivel" placeholder="Ex.: Diesel"></p>
+                </div>
+                <p>{{ form.km_registo.label_tag }} {{ form.km_registo }}</p>
+                <p>{{ form.tipo_servico.label_tag }} {{ form.tipo_servico }}</p>
+                <p>{{ form.descricao_pedido.label_tag }} {{ form.descricao_pedido }}</p>
+                <input type="hidden" name="estado_servico" value="Agendado">
+            {% else %}
+                <p>
+                    {{ form.id_cliente.label_tag }}
+                    {{ form.id_cliente }}
+                    <small id="infoClienteOficina" style="display: none; margin-top: 0.3rem; font-size: 0.82rem;"></small>
+                </p>
+                <p>
+                    <label for="selectVeiculoAdmin">Veículo do Cliente:</label>
+                    <select id="selectVeiculoAdmin" style="display: none; margin-bottom: 0.4rem;"></select>
+                    {{ form.id_veiculo }}
+                </p>
+                <p>{{ form.km_registo.label_tag }} {{ form.km_registo }}</p>
+                <p>{{ form.tipo_servico.label_tag }} {{ form.tipo_servico }}</p>
+                <p>{{ form.descricao_pedido.label_tag }} {{ form.descricao_pedido }}</p>
+                <p>{{ form.estado_servico.label_tag }} {{ form.estado_servico }}</p>
+            {% endif %}
             <button type="submit" class="btn-primary" id="btnAgendarSubmit" style="width: 100%; margin-top: 0.6rem;">
                 Agendar Serviço
             </button>
@@ -104,29 +150,101 @@
         <div class="panel">
             <div class="right-header">
                 <div>
-                    <h2 style="margin-bottom: 0.2rem;">Gestão de Serviços da Oficina</h2>
+                    <h2 style="margin-bottom: 0.2rem;">
+                        {% if perfil_atual == 'cliente' %}Os Meus Serviços na Oficina{% else %}Gestão de Serviços da Oficina{% endif %}
+                    </h2>
                     <p style="color: var(--text-sub); font-size: 0.88rem;">
-                        Alterne entre os serviços registados por data e os concluídos no último mês.
+                        {% if perfil_atual == 'mecanico' or perfil_atual == 'admin' %}
+                            {% if ver_todos %}A mostrar o histórico total de serviços (incluindo concluídos e faturados).{% else %}A mostrar apenas os serviços pendentes / em curso na oficina.{% endif %}
+                        {% else %}
+                            Consulte os serviços registados ou filtre por qualquer intervalo de datas.
+                        {% endif %}
                     </p>
                 </div>
+                {% if perfil_atual == 'mecanico' or perfil_atual == 'admin' %}
+                <div style="display: flex; gap: 0.6rem; flex-wrap: wrap;">
+                    <a href="{% url 'servicos' %}" class="{% if not ver_todos %}btn-primary{% else %}btn-ghost{% endif %}" style="padding: 0.45rem 0.9rem; font-size: 0.85rem;">Pendentes / Em Curso</a>
+                    <a href="?ver=todos" class="{% if ver_todos %}btn-primary{% else %}btn-ghost{% endif %}" style="padding: 0.45rem 0.9rem; font-size: 0.85rem;">Histórico Total</a>
+                </div>
+                {% endif %}
+            </div>
 
-                <div class="menu-buttons">
-                    <a href="{% url 'servicos_registados' %}" class="menu-toggle-btn">Serviços registados</a>
-                    <a href="{% url 'servicos_historico' %}" class="menu-toggle-btn">Histórico de serviços concluídos</a>
-                    <button type="button" class="menu-toggle-btn active" id="tabRegistados" onclick="alternarMenu('registados')">
-                        Serviços Registados (Por Data)
-                    </button>
-                    <button type="button" class="menu-toggle-btn" id="tabConcluidos" onclick="alternarMenu('concluidos')">
-                        Concluídos no Último Mês
-                    </button>
-                    <a href="#agendar-card" class="btn-ghost" onclick="irParaAgendar(event)">
-                        Agendar
-                    </a>
+            {% if pedidos_tuning_pendentes %}
+            <div style="margin-bottom: 1.5rem; padding: 1rem; border-radius: 10px; background: rgba(249, 115, 22, 0.08); border: 1px solid rgba(249, 115, 22, 0.35);">
+                <h3 style="margin-bottom: 0.5rem; color: var(--accent);">Pedidos de Tuning Pendentes (MongoDB &rarr; Abrir na Oficina)</h3>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Veículo</th>
+                                <th>Projeto</th>
+                                <th>Estado</th>
+                                <th>Ação</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for pt in pedidos_tuning_pendentes %}
+                            <tr>
+                                <td class="nowrap">#{{ pt.id_veiculo_ref }}</td>
+                                <td><strong>{{ pt.nome_projeto }}</strong></td>
+                                <td class="nowrap"><span class="status-badge">{{ pt.estado }}</span></td>
+                                <td class="nowrap">
+                                    <a href="{% url 'tuning_detalhe' pt.id %}" class="btn-primary" style="padding: 0.3rem 0.65rem; font-size: 0.8rem;">Analisar / Abrir na Oficina</a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
                 </div>
             </div>
+            {% endif %}
 
             <div id="secao-registados">
                 <h3>Serviços Registados (Ordenados por Data)</h3>
+                <p style="color: var(--text-sub); font-size: 0.84rem; margin-top: 0.25rem;">
+                    Nesta listagem é aplicado o índice <strong>B-Tree</strong> em <code>servico_oficina(data_agendamento)</code> para filtragem por intervalo de datas (<code>BETWEEN</code>).
+                </p>
+
+                <form method="get" style="display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: end; margin: 0.85rem 0;">
+                    <div>
+                        <label for="s_inicio" style="font-size: 0.78rem; color: var(--text-sub); display: block;">Data início (B-Tree)</label>
+                        <input type="date" id="s_inicio" name="data_inicio" value="{{ data_inicio }}" style="padding: 0.42rem 0.65rem;">
+                    </div>
+                    <div>
+                        <label for="s_fim" style="font-size: 0.78rem; color: var(--text-sub); display: block;">Data fim</label>
+                        <input type="date" id="s_fim" name="data_fim" value="{{ data_fim }}" style="padding: 0.42rem 0.65rem;">
+                    </div>
+                    <div style="display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap;">
+                        <button type="submit" name="indices" value="com" class="{% if modo_indices != 'sem' %}btn-primary{% else %}btn-ghost{% endif %}">
+                            Filtrar Com Índices
+                        </button>
+                        <button type="submit" name="indices" value="sem" class="{% if modo_indices == 'sem' %}btn-primary{% else %}btn-ghost{% endif %}">
+                            Filtrar Sem Índices
+                        </button>
+                        {% if data_inicio and data_fim %}
+                        <a href="{% url 'servicos' %}" class="btn-ghost">Limpar</a>
+                        {% endif %}
+                    </div>
+                </form>
+
+                {% if pesquisa_resultado %}
+                <div style="background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 0.85rem 1rem; margin-bottom: 1rem;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+                        <span style="font-size: 0.86rem;">
+                            <strong>{{ pesquisa_resultado.descricao }}</strong>
+                            ({% if pesquisa_resultado.usar_indices %}Modo Com Índices{% else %}Modo Sem Índices{% endif %})
+                        </span>
+                        <span style="font-size: 0.9rem; font-weight: 800; color: var(--accent);">
+                            {{ pesquisa_resultado.tempo_ms }} ms &middot; {{ pesquisa_resultado.total_linhas }} resultado(s)
+                        </span>
+                    </div>
+                    <details style="margin-top: 0.5rem;">
+                        <summary style="cursor: pointer; font-size: 0.8rem; color: var(--text-sub);">Ver plano EXPLAIN (ANALYZE, BUFFERS)</summary>
+                        <pre style="margin-top: 0.5rem; font-size: 0.76rem; color: #cbd5e1; white-space: pre-wrap;">{{ pesquisa_resultado.plano }}</pre>
+                    </details>
+                </div>
+                {% endif %}
+
                 <div class="table-wrap">
                     <table>
                         <thead>
@@ -256,12 +374,123 @@
 
     document.addEventListener('DOMContentLoaded', function () {
         const campoTipo = document.querySelector('#formServicoOficina select[name="tipo_servico"], #formServicoOficina input[name="tipo_servico"]');
-        if (campoTipo) {
+        if (campoTipo && "{{ perfil_atual }}" === "cliente") {
             campoTipo.addEventListener('change', function () {
                 if (this.value.toLowerCase().includes('tuning')) {
-                    window.location.href = "{% url 'tuning' %}";
+                    window.location.href = "{% url 'tuning_pedido' %}";
                 }
             });
+        }
+
+        const selVeic = document.getElementById('selectVeiculoCliente');
+        const blocoExt = document.getElementById('blocoVeiculoExterno');
+        const inpKm = document.getElementById('id_km_registo');
+        if (selVeic && blocoExt) {
+            function atualizarVeiculoCliente() {
+                const isOutro = selVeic.value === 'outro';
+                blocoExt.style.display = isOutro ? 'block' : 'none';
+                blocoExt.querySelectorAll('input').forEach((inp) => {
+                    inp.required = isOutro;
+                });
+                if (!isOutro && inpKm) {
+                    const opt = selVeic.options[selVeic.selectedIndex];
+                    const km = opt ? opt.getAttribute('data-km') : '';
+                    if (km !== null && km !== '') {
+                        inpKm.value = km;
+                    }
+                    inpKm.readOnly = true;
+                    inpKm.style.opacity = '0.75';
+                    inpKm.style.cursor = 'not-allowed';
+                } else if (isOutro && inpKm) {
+                    inpKm.readOnly = false;
+                    inpKm.style.opacity = '1';
+                    inpKm.style.cursor = '';
+                    if (!inpKm.value) inpKm.value = 0;
+                }
+            }
+            selVeic.addEventListener('change', atualizarVeiculoCliente);
+            atualizarVeiculoCliente();
+        }
+
+        // Filtro dinâmico de cliente -> veículos -> quilómetros para Admin/Mecânico/Comercial
+        const inpIdCli = document.getElementById('id_id_cliente');
+        const infoCli = document.getElementById('infoClienteOficina');
+        const selVeicAdm = document.getElementById('selectVeiculoAdmin');
+        const inpIdVeic = document.getElementById('id_id_veiculo');
+        if (inpIdCli && selVeicAdm && inpIdVeic) {
+            let timerCli = null;
+            async function carregarClienteVeiculos() {
+                const val = inpIdCli.value.trim();
+                if (!val) {
+                    infoCli.style.display = 'none';
+                    selVeicAdm.style.display = 'none';
+                    inpIdVeic.style.display = '';
+                    return;
+                }
+                try {
+                    const resp = await fetch("{% url 'cliente_veiculos_api' %}?id_cliente=" + encodeURIComponent(val));
+                    const data = await resp.json();
+                    infoCli.style.display = 'block';
+                    if (!data.existe) {
+                        infoCli.style.color = '#fca5a5';
+                        infoCli.textContent = 'Cliente #' + val + ' não encontrado na base de dados.';
+                        selVeicAdm.style.display = 'none';
+                        inpIdVeic.style.display = '';
+                        inpIdVeic.value = '';
+                        return;
+                    }
+                    infoCli.style.color = '#4ade80';
+                    infoCli.textContent = 'Cliente: ' + data.nome + ' (NIF ' + data.nif + ')';
+                    selVeicAdm.innerHTML = '';
+                    if (data.veiculos.length === 0) {
+                        const opt = document.createElement('option');
+                        opt.value = '';
+                        opt.textContent = 'Este cliente não tem veículos registados';
+                        selVeicAdm.appendChild(opt);
+                        selVeicAdm.style.display = 'block';
+                        inpIdVeic.style.display = 'none';
+                        inpIdVeic.value = '';
+                    } else {
+                        data.veiculos.forEach((v) => {
+                            const opt = document.createElement('option');
+                            opt.value = v.id;
+                            opt.textContent = v.label;
+                            opt.setAttribute('data-km', v.km);
+                            selVeicAdm.appendChild(opt);
+                        });
+                        selVeicAdm.style.display = 'block';
+                        inpIdVeic.style.display = 'none';
+                        inpIdVeic.value = data.veiculos[0].id;
+                        if (inpKm) {
+                            inpKm.value = data.veiculos[0].km;
+                            inpKm.readOnly = true;
+                            inpKm.style.opacity = '0.75';
+                            inpKm.style.cursor = 'not-allowed';
+                        }
+                    }
+                } catch (e) {
+                    infoCli.style.display = 'none';
+                }
+            }
+
+            selVeicAdm.addEventListener('change', function () {
+                const opt = selVeicAdm.options[selVeicAdm.selectedIndex];
+                inpIdVeic.value = selVeicAdm.value;
+                if (opt && inpKm) {
+                    const km = opt.getAttribute('data-km');
+                    if (km !== null) inpKm.value = km;
+                    inpKm.readOnly = true;
+                    inpKm.style.opacity = '0.75';
+                    inpKm.style.cursor = 'not-allowed';
+                }
+            });
+
+            inpIdCli.addEventListener('input', function () {
+                clearTimeout(timerCli);
+                timerCli = setTimeout(carregarClienteVeiculos, 350);
+            });
+            inpIdCli.addEventListener('blur', carregarClienteVeiculos);
+            if (inpIdCli.value) carregarClienteVeiculos();
         }
     });
 </script>

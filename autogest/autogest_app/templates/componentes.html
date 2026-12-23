@@ -1,86 +1,294 @@
 {% extends "base_generic.html" %}
 {% block content %}
-<!-- Alternância Vista Simples vs. Vista Materializada (Ficha 10) -->
-<div class="card">
+<!-- Alternância Vista Normal vs. Vista Materializada (Top Produtos) -->
+<section class="panel" style="margin-bottom: 1.5rem;">
     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
         <div>
-            <h3>Relatório Top Produtos Vendidos / Aplicados</h3>
-            <p style="color: var(--text-sub); font-size: 0.88rem;">
-                Modo atual:
+            <h3>Relatório Top Produtos Vendidos / Aplicados (Vistas SQL)</h3>
+            <p style="color: var(--text-sub); font-size: 0.86rem; margin-top: 0.2rem;">
+                Comparação entre vista calculada em tempo real (<code>vw_relatorio_top_produtos</code>) e vista pré-calculada em disco (<code>mv_relatorio_top_produtos</code>).
+            </p>
+            <p style="color: var(--text-sub); font-size: 0.88rem; margin-top: 0.35rem;">
+                Modo ativo:
                 <strong>
                     {% if modo_vista == 'materializada' %}
                     Vista Materializada (mv_relatorio_top_produtos)
                     {% else %}
-                    Vista Simples (vw_relatorio_top_produtos)
+                    Vista Normal (vw_relatorio_top_produtos)
                     {% endif %}
                 </strong>
                 — Tempo de execução: <span style="color: var(--accent); font-weight: 800;">{{ relatorio_top.tempo_ms }} ms</span>
             </p>
         </div>
-        <div style="display: flex; gap: 0.6rem;">
-            <a href="?vista=normal" class="btn-ghost">Usar Vista Normal</a>
-            <a href="?vista=materializada" class="btn-primary">Usar Vista Materializada</a>
+        <div style="display: flex; gap: 0.6rem; flex-wrap: wrap;">
+            <a href="?vista=normal" class="{% if modo_vista != 'materializada' %}btn-primary{% else %}btn-ghost{% endif %}">Usar Vista Normal</a>
+            <a href="?vista=materializada" class="{% if modo_vista == 'materializada' %}btn-primary{% else %}btn-ghost{% endif %}">Usar Vista Materializada</a>
         </div>
     </div>
-</div>
 
-<div class="management-layout">
-    <div class="card">
-        <h2>Registar Componente / Peça</h2>
-        <form method="post">
-            {% csrf_token %}
-            {{ form.as_p }}
-            <button type="submit" class="btn" style="width: 100%; margin-top: 1rem;">Adicionar ao Stock</button>
-        </form>
-    </div>
-    <div class="card">
-        <h2>Inventário Atual</h2>
-        <div class="table-responsive">
+    {% if relatorio_top.linhas %}
+    <details style="margin-top: 1rem; padding-top: 0.85rem; border-top: 1px solid var(--border-subtle);">
+        <summary style="cursor: pointer; font-weight: 700; color: var(--accent); font-size: 0.9rem;">
+            Ver Tabela do Relatório Top Produtos ({{ relatorio_top.linhas|length }} produtos)
+        </summary>
+        <div class="table-wrap" style="margin-top: 0.75rem;">
             <table>
                 <thead>
                     <tr>
                         <th>Código</th>
                         <th>Peça</th>
-                        <th>Stock</th>
-                        <th>Preço unit.</th>
-                        <th>Ações</th>
+                        <th>Categoria</th>
+                        <th>Total Unidades</th>
+                        <th>Receita (c/ IVA)</th>
                     </tr>
                 </thead>
                 <tbody>
-                    {% for p in componentes %}
+                    {% for tp in relatorio_top.linhas %}
                     <tr>
-                        <td>{{ p.0 }}</td>
-                        <td>{{ p.1 }}</td>
-                        <td>{{ p.2 }}</td>
-                        <td>{{ p.3 }} €</td>
-                        <td>
-                            <form method="post" action="{% url 'eliminar_componente' p.0 %}"
-                                onsubmit="return confirm('Pretende mesmo remover esta peça do inventário?');">
-                                {% csrf_token %}
-                                <button type="submit" class="btn btn-danger"
-                                    style="padding: 0.3rem 0.6rem; font-size: 0.8rem;">Remover</button>
-                            </form>
-                        </td>
+                        <td class="nowrap"><code>{{ tp.0 }}</code></td>
+                        <td><strong>{{ tp.1 }}</strong></td>
+                        <td>{{ tp.2 }}</td>
+                        <td class="nowrap">{{ tp.3 }} un.</td>
+                        <td class="nowrap"><strong style="color: var(--success);">{{ tp.5|floatformat:2 }} €</strong></td>
                     </tr>
                     {% endfor %}
-                    {% for p in stock_inicial_demo %}
-                    <tr>
-                        <td>{{ p.0 }} <span class="muted-copy">(demonstração)</span></td>
-                        <td>{{ p.1 }}</td>
-                        <td>{{ p.2 }}</td>
-                        <td>{{ p.3 }} €</td>
-                        <td><span class="muted-copy">Stock inicial</span></td>
-                    </tr>
-                    {% endfor %}
-                    {% if not componentes and not stock_inicial_demo %}
-                    <tr>
-                        <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 2rem;">Nenhuma peça registada no inventário.</td>
-                    </tr>
-                    {% endif %}
                 </tbody>
             </table>
         </div>
-        <p class="muted-copy" style="margin-top: 1rem;">Os códigos marcados como demonstração são stock inicial ilustrativo, não registos gravados na base de dados.</p>
+    </details>
+    {% endif %}
+</section>
+
+<!-- Filtros de Pesquisa no Inventário -->
+<section class="panel" style="margin-bottom: 1.5rem;">
+    <div style="margin-bottom: 0.85rem;">
+        <h3>Pesquisa &amp; Filtros no Inventário</h3>
+        <p style="color: var(--text-sub); font-size: 0.86rem; margin-top: 0.2rem;">
+            Filtre por <strong>Código exato</strong> (usa a chave primária B-Tree em <code>componente_peca(cod_peca)</code>) ou por <strong>Designação</strong> (pesquisa de texto livre). Os botões comparam a execução com índices vs. pesquisa sequencial sem índices.
+        </p>
+    </div>
+
+    <form method="get" style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: end;">
+        <input type="hidden" name="vista" value="{{ modo_vista }}">
+        <div>
+            <label for="q_codigo" style="font-size: 0.78rem; color: var(--text-sub); display: block;">Código exato (PK B-Tree)</label>
+            <input type="text" id="q_codigo" name="codigo" value="{{ q_codigo }}" placeholder="Ex.: PC-00001" style="padding: 0.45rem 0.7rem;">
+        </div>
+        <div>
+            <label for="q_designacao" style="font-size: 0.78rem; color: var(--text-sub); display: block;">Designação (texto livre)</label>
+            <input type="text" id="q_designacao" name="designacao" value="{{ q_designacao }}" placeholder="Ex.: Filtro ou Travão" style="padding: 0.45rem 0.7rem;">
+        </div>
+        <div style="display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap;">
+            <button type="submit" name="indices" value="com" class="{% if modo_indices != 'sem' %}btn-primary{% else %}btn-ghost{% endif %}">
+                Filtrar Com Índices
+            </button>
+            <button type="submit" name="indices" value="sem" class="{% if modo_indices == 'sem' %}btn-primary{% else %}btn-ghost{% endif %}">
+                Filtrar Sem Índices
+            </button>
+            {% if q_codigo or q_designacao %}
+            <a href="{% url 'componentes' %}?vista={{ modo_vista }}" class="btn-ghost">Limpar</a>
+            {% endif %}
+        </div>
+    </form>
+
+    {% if pesquisa_resultado %}
+    <div style="background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 0.85rem 1rem; margin-top: 1rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+            <span style="font-size: 0.86rem;">
+                <strong>{{ pesquisa_resultado.descricao }}</strong>
+                ({% if pesquisa_resultado.usar_indices %}Modo Com Índices{% else %}Modo Sem Índices — Seq Scan forçado{% endif %})
+            </span>
+            <span style="font-size: 0.9rem; font-weight: 800; color: var(--accent);">
+                {{ pesquisa_resultado.tempo_ms }} ms &middot; {{ pesquisa_resultado.total_linhas }} resultado(s)
+            </span>
+        </div>
+        <details style="margin-top: 0.5rem;">
+            <summary style="cursor: pointer; font-size: 0.8rem; color: var(--text-sub);">Ver plano EXPLAIN (ANALYZE, BUFFERS)</summary>
+            <pre style="margin-top: 0.5rem; font-size: 0.76rem; color: #cbd5e1; white-space: pre-wrap;">{{ pesquisa_resultado.plano }}</pre>
+        </details>
+    </div>
+    {% endif %}
+</section>
+
+<!-- Carrinho de Peças (apenas Cliente Autenticado) -->
+{% if perfil_atual == 'cliente' and carrinho_pecas %}
+<section class="panel" style="margin-bottom: 1.5rem; border-color: rgba(249, 115, 22, 0.45);">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+        <div>
+            <h3 style="margin-bottom: 0.25rem;">Carrinho de Compras ({{ carrinho_pecas|length }} referência(s))</h3>
+            <p style="color: var(--text-sub); font-size: 0.86rem;">
+                {% for cod, qtd in carrinho_pecas.items %}
+                <code>{{ cod }}</code> (&times;{{ qtd }}){% if not forloop.last %}, {% endif %}
+                {% endfor %}
+            </p>
+        </div>
+        <div style="display: flex; gap: 0.6rem; align-items: center;">
+            <form method="post" action="{% url 'comprar_peca' %}"
+                onsubmit="return confirm('Pretende mesmo finalizar a compra das peças do carrinho e emitir fatura?');">
+                {% csrf_token %}
+                <input type="hidden" name="acao" value="finalizar_carrinho">
+                <button type="submit" class="btn-primary">Finalizar Compra e Emitir Fatura</button>
+            </form>
+            <a href="{% url 'limpar_carrinho' %}" class="btn-ghost">Limpar Carrinho</a>
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<!-- Inventário de Peças (Botão + Modal apenas para Admin) -->
+<section class="panel">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem;">
+        <h2>Inventário Atual de Peças e Componentes</h2>
+        {% if perfil_atual == 'comercial' or perfil_atual == 'mecanico' or perfil_atual == 'admin' %}
+        <button type="button" class="btn-primary" onclick="document.getElementById('modalRegistoPeca').classList.add('active')">
+            + Registar Componente / Peça
+        </button>
+        {% endif %}
+    </div>
+
+    <div class="table-wrap">
+        <table id="tabelaInventario">
+            <thead>
+                <tr>
+                    <th>Código</th>
+                    <th>Peça</th>
+                    <th>Stock</th>
+                    <th>Preço unit.</th>
+                    {% if perfil_atual == 'cliente' or perfil_atual == 'comercial' or perfil_atual == 'mecanico' or perfil_atual == 'admin' %}
+                    <th>Ações</th>
+                    {% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in componentes %}
+                <tr>
+                    <td class="nowrap"><code>{{ p.0 }}</code></td>
+                    <td><strong>{{ p.1 }}</strong></td>
+                    <td class="nowrap">
+                        {% if p.2 > 0 %}
+                        {{ p.2 }} un.
+                        {% else %}
+                        <span class="status-badge" style="color: #fca5a5; border-color: rgba(239,68,68,0.4);">Esgotado (0)</span>
+                        {% endif %}
+                    </td>
+                    <td class="nowrap"><strong style="color: var(--success);">{{ p.3 }} €</strong></td>
+                    {% if perfil_atual == 'cliente' %}
+                    <td class="nowrap">
+                        {% if p.2 > 0 %}
+                        <form method="post" action="{% url 'comprar_peca' %}" style="display: inline-flex; gap: 0.4rem; align-items: center; justify-content: center;">
+                            {% csrf_token %}
+                            <input type="hidden" name="cod_peca" value="{{ p.0 }}">
+                            <input type="number" name="quantidade" value="1" min="1" max="{{ p.2 }}" style="width: 68px; padding: 0.3rem 0.45rem; font-size: 0.82rem;">
+                            <button type="submit" name="acao" value="comprar_agora" class="btn-primary" style="padding: 0.32rem 0.65rem; font-size: 0.8rem;"
+                                onclick="return confirm('Pretende mesmo comprar esta peça e emitir fatura?');">Comprar</button>
+                            <button type="submit" name="acao" value="adicionar" class="btn-ghost" style="padding: 0.32rem 0.65rem; font-size: 0.8rem;">+ Carrinho</button>
+                        </form>
+                        {% else %}
+                        <button type="button" class="btn-ghost" disabled style="padding: 0.32rem 0.65rem; font-size: 0.8rem; opacity: 0.45; cursor: not-allowed;">Indisponível</button>
+                        {% endif %}
+                    </td>
+                    {% elif perfil_atual == 'comercial' or perfil_atual == 'mecanico' or perfil_atual == 'admin' %}
+                    <td class="nowrap">
+                        <div style="display: inline-flex; gap: 0.45rem; align-items: center; justify-content: center;">
+                            <form method="post" action="{% url 'repor_stock_componente' %}" style="display: inline-flex; gap: 0.35rem; align-items: center;"
+                                onsubmit="return confirm('Pretende adicionar esta quantidade ao stock desta peça?');">
+                                {% csrf_token %}
+                                <input type="hidden" name="cod_peca" value="{{ p.0 }}">
+                                <input type="number" name="qtd_adicionar" value="10" min="1" style="width: 68px; padding: 0.3rem 0.45rem; font-size: 0.82rem;">
+                                <button type="submit" class="btn-primary" style="padding: 0.32rem 0.65rem; font-size: 0.8rem;">+ Stock</button>
+                            </form>
+                            <a href="{% url 'editar_componente' p.0 %}" class="btn-ghost" style="padding: 0.3rem 0.65rem; font-size: 0.8rem;">Editar</a>
+                            {% if perfil_atual == 'comercial' or perfil_atual == 'admin' %}
+                            <form method="post" action="{% url 'eliminar_componente' p.0 %}"
+                                onsubmit="return confirm('Pretende mesmo remover esta peça do inventário?');">
+                                {% csrf_token %}
+                                <button type="submit" class="btn-danger"
+                                    style="padding: 0.3rem 0.65rem; font-size: 0.8rem;">Remover</button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% endfor %}
+                {% for p in stock_inicial_demo %}
+                <tr>
+                    <td class="nowrap">{{ p.0 }} <span class="muted-copy">(demo)</span></td>
+                    <td>{{ p.1 }}</td>
+                    <td class="nowrap">{{ p.2 }}</td>
+                    <td class="nowrap">{{ p.3 }} €</td>
+                    {% if perfil_atual == 'cliente' or perfil_atual == 'admin' %}
+                    <td><span class="muted-copy">Stock inicial</span></td>
+                    {% endif %}
+                </tr>
+                {% endfor %}
+                {% if not componentes and not stock_inicial_demo %}
+                <tr>
+                    <td colspan="{% if perfil_atual == 'cliente' or perfil_atual == 'admin' %}5{% else %}4{% endif %}"
+                        style="text-align: center; color: var(--text-muted); padding: 2rem;">Nenhuma peça registada no inventário.</td>
+                </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{% if perfil_atual == 'admin' %}
+<div id="modalRegistoPeca" class="modal-overlay{% if form.errors or erro %} active{% endif %}" role="dialog" aria-modal="true">
+    <div class="modal-card modal-card-wide">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+            <h3 style="margin: 0;">Registar Componente / Peça</h3>
+            <button type="button" class="btn-ghost" style="padding: 0.35rem 0.75rem;"
+                onclick="document.getElementById('modalRegistoPeca').classList.remove('active')">Fechar</button>
+        </div>
+        <form method="post">
+            {% csrf_token %}
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.85rem;">
+                {{ form.as_p }}
+            </div>
+            <button type="submit" class="btn-primary" style="width: 100%; margin-top: 1.25rem;">Adicionar ao Stock</button>
+        </form>
     </div>
 </div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function () {
+        const inpCod = document.getElementById('q_codigo');
+        const inpDes = document.getElementById('q_designacao');
+        const tbody = document.querySelector('#tabelaInventario tbody');
+        if (!inpCod || !inpDes || !tbody) return;
+
+        const cache = Array.from(tbody.querySelectorAll('tr')).map((tr) => {
+            const cells = tr.querySelectorAll('td');
+            if (cells.length < 2) return null;
+            return {
+                tr,
+                cod: cells[0].textContent.toLowerCase(),
+                des: cells[1].textContent.toLowerCase(),
+            };
+        }).filter(Boolean);
+
+        let timer = null;
+        function filtrarEmTempoReal() {
+            const cod = inpCod.value.trim().toLowerCase();
+            const des = inpDes.value.trim().toLowerCase();
+            for (let i = 0; i < cache.length; i++) {
+                const item = cache[i];
+                const visivel = (!cod || item.cod.includes(cod)) && (!des || item.des.includes(des));
+                item.tr.style.display = visivel ? '' : 'none';
+            }
+        }
+
+        function agendar() {
+            clearTimeout(timer);
+            timer = setTimeout(filtrarEmTempoReal, 180);
+        }
+
+        inpCod.addEventListener('input', agendar);
+        inpDes.addEventListener('input', agendar);
+    })();
+</script>
 {% endblock %}

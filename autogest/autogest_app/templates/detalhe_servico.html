@@ -1,8 +1,166 @@
 {% extends "base_generic.html" %}
+
+{% block title %}AutoGest — Detalhe do Serviço #{{ servico_id }}{% endblock %}
+
 {% block content %}
-<div class="card">
-    <h2>Detalhe da Folha de Serviço #{{ servico_id }}</h2>
-    <p style="color: var(--text-muted); margin-bottom: 1.5rem;">Gestão de peças aplicadas e conclusão da intervenção técnica.</p>
-    <a href="{% url 'servicos' %}" class="btn" style="background: var(--text-muted); text-decoration: none;">&larr; Voltar à Oficina</a>
+<div style="margin-bottom: 1rem;">
+    <a href="{% url 'servicos' %}" class="btn-ghost">&larr; Voltar à Oficina</a>
 </div>
+
+{% if mensagem %}
+<div class="panel" style="margin-bottom: 1.25rem; border-color: rgba(34, 197, 94, 0.45); background: rgba(34, 197, 94, 0.08);">
+    <strong style="color: var(--success);">{{ mensagem }}</strong>
+</div>
+{% endif %}
+
+{% if servico %}
+<section class="panel" style="margin-bottom: 1.5rem;">
+    <div style="display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap; gap: 1rem;">
+        <div>
+            <span class="top-badge">{{ servico.2 }}</span>
+            <h2 style="margin-top: 0.4rem;">Serviço #{{ servico.0 }} — {{ servico.9 }} ({{ servico.4 }})</h2>
+            <p style="color: var(--text-sub); font-size: 0.9rem; margin-top: 0.25rem;">
+                Cliente: <strong>{{ servico.8 }}</strong> &middot;
+                KM entrada: <strong>{{ servico.1 }} km</strong> &middot;
+                Data: {{ servico.5 }}
+            </p>
+            <p style="color: var(--text-sub); font-size: 0.9rem; margin-top: 0.35rem;">
+                <strong>Descrição do pedido:</strong> {{ servico.6 }}
+            </p>
+        </div>
+
+        <div style="text-align: right;">
+            <span class="status-badge" style="font-size: 0.88rem; padding: 0.35rem 0.9rem;">{{ servico.3 }}</span>
+            <p style="margin-top: 0.65rem; font-size: 0.88rem; color: var(--text-sub);">
+                Mão de obra (s/ IVA): <strong>{{ mao_obra|floatformat:2 }} €</strong><br>
+                Peças aplicadas (c/ IVA): <strong>{{ subtotal_pecas|floatformat:2 }} €</strong><br>
+                Total estimado (c/ IVA): <strong style="color: var(--success); font-size: 1.05rem;">{{ total_estimado|floatformat:2 }} €</strong>
+            </p>
+        </div>
+    </div>
+
+    {% if perfil_atual == 'mecanico' or perfil_atual == 'admin' or perfil_atual == 'comercial' %}
+    <div style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: end; margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--border-subtle);">
+        {% if perfil_atual == 'mecanico' or perfil_atual == 'admin' %}
+        <form method="post" style="display: flex; gap: 0.5rem; align-items: end;">
+            {% csrf_token %}
+            <input type="hidden" name="acao" value="atualizar_estado">
+            <div>
+                <label style="font-size: 0.78rem; color: var(--text-sub); display: block;">Estado do Serviço</label>
+                <select name="novo_estado" style="padding: 0.45rem 0.75rem;">
+                    <option value="Agendado" {% if servico.3 == 'Agendado' %}selected{% endif %}>Agendado</option>
+                    <option value="Em Curso" {% if servico.3 == 'Em Curso' %}selected{% endif %}>Em Curso</option>
+                    <option value="Concluído" {% if servico.3 == 'Concluído' %}selected{% endif %}>Concluído</option>
+                </select>
+            </div>
+            <button type="submit" class="btn-ghost">Atualizar Estado</button>
+        </form>
+
+        <form method="post" style="display: flex; gap: 0.5rem; align-items: end;">
+            {% csrf_token %}
+            <input type="hidden" name="acao" value="atualizar_mao_obra">
+            <div>
+                <label style="font-size: 0.78rem; color: var(--text-sub); display: block;">Mão de Obra (€ s/ IVA)</label>
+                <input type="number" step="0.01" min="0" name="valor_mao_obra" value="{{ mao_obra }}" style="width: 140px; padding: 0.45rem 0.75rem;">
+            </div>
+            <button type="submit" class="btn-ghost">Guardar Mão de Obra</button>
+        </form>
+        {% endif %}
+
+        {% if servico.3 != 'Faturado' %}
+        <form method="post" onsubmit="return confirm('Emitir fatura final para este serviço (mão de obra + peças aplicadas)?');">
+            {% csrf_token %}
+            <input type="hidden" name="acao" value="faturar_servico">
+            <button type="submit" class="btn-primary">Emitir Fatura Final</button>
+        </form>
+        {% endif %}
+    </div>
+    {% endif %}
+</section>
+
+<!-- Peças Utilizadas no Serviço / Tuning -->
+<section class="panel">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem;">
+        <div>
+            <h3>Peças &amp; Componentes Aplicados</h3>
+            <p style="color: var(--text-sub); font-size: 0.85rem;">
+                As peças adicionadas são descontadas automaticamente do inventário (bloqueia se stock = 0).
+            </p>
+        </div>
+    </div>
+
+    {% if perfil_atual == 'mecanico' or perfil_atual == 'admin' %}
+    <form method="post" style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: end; margin-bottom: 1.25rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--border-subtle);">
+        {% csrf_token %}
+        <input type="hidden" name="acao" value="adicionar_peca">
+        <div style="min-width: 280px; flex: 1;">
+            <label style="font-size: 0.78rem; color: var(--text-sub); display: block;">Selecionar Peça em Stock</label>
+            <select name="cod_peca" style="padding: 0.48rem 0.75rem;">
+                {% for p in pecas_disponiveis %}
+                <option value="{{ p.0 }}">{{ p.0 }} — {{ p.1 }} (Stock: {{ p.2 }} un. | {{ p.3 }} €)</option>
+                {% empty %}
+                <option value="">Sem peças com stock disponível</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label style="font-size: 0.78rem; color: var(--text-sub); display: block;">Quantidade</label>
+            <input type="number" name="quantidade" value="1" min="1" style="width: 95px; padding: 0.48rem 0.75rem;">
+        </div>
+        <button type="submit" class="btn-primary">+ Aplicar Peça</button>
+    </form>
+    {% endif %}
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Código</th>
+                    <th>Peça</th>
+                    <th>Qtd.</th>
+                    <th>Preço Unit.</th>
+                    <th>IVA</th>
+                    <th>Subtotal (c/ IVA)</th>
+                    {% if perfil_atual == 'mecanico' or perfil_atual == 'admin' %}
+                    <th>Ações</th>
+                    {% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for l in linhas_servico %}
+                <tr>
+                    <td class="nowrap"><code>{{ l.2 }}</code></td>
+                    <td><strong>{{ l.3 }}</strong></td>
+                    <td class="nowrap">{{ l.4 }}</td>
+                    <td class="nowrap">{{ l.5 }} €</td>
+                    <td class="nowrap">{{ l.6 }}%</td>
+                    <td class="nowrap"><strong style="color: var(--success);">{{ l.7|floatformat:2 }} €</strong></td>
+                    {% if perfil_atual == 'mecanico' or perfil_atual == 'admin' %}
+                    <td class="nowrap">
+                        <form method="post" onsubmit="return confirm('Remover peça e repor stock?');">
+                            {% csrf_token %}
+                            <input type="hidden" name="acao" value="remover_peca">
+                            <input type="hidden" name="id_linha_servico" value="{{ l.0 }}">
+                            <button type="submit" class="btn-danger" style="padding: 0.3rem 0.6rem; font-size: 0.8rem;">Remover</button>
+                        </form>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="{% if perfil_atual == 'mecanico' or perfil_atual == 'admin' %}7{% else %}6{% endif %}"
+                        style="text-align: center; color: var(--text-muted); padding: 1.5rem;">
+                        Ainda não foram aplicadas peças neste serviço.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% else %}
+<section class="panel">
+    <p style="color: var(--text-sub);">Serviço não encontrado ou sem permissão para consultar este registo.</p>
+</section>
+{% endif %}
 {% endblock %}

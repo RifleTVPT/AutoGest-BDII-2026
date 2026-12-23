@@ -1,28 +1,138 @@
 {% extends "base_generic.html" %}
 {% block content %}
-<div class="card invoice-guide">
-    <h2>Como obter uma fatura?</h2>
-    <p class="muted-copy">Neste momento, esta página apenas consulta as faturas já existentes. Ainda não há no site um botão ou formulário para emitir uma nova fatura.</p>
-    <div class="invoice-steps">
-        <div class="invoice-step"><strong>1. Registar</strong><span class="muted-copy">Criar o cliente e associar-lhe o veículo.</span></div>
-        <div class="invoice-step"><strong>2. Registar o serviço</strong><span class="muted-copy">Agendar e realizar a intervenção na oficina.</span></div>
-        <div class="invoice-step"><strong>3. Emitir</strong><span class="muted-copy">Falta ligar a emissão da fatura ao serviço e aos respetivos valores nesta aplicação.</span></div>
+
+{% if fatura_selecionada %}
+<section class="panel" style="margin-bottom: 1.5rem; border-color: rgba(249, 115, 22, 0.45);">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem;">
+        <div>
+            <span class="top-badge">Fatura Emitida</span>
+            <h2 style="margin-top: 0.35rem;">Detalhe da Fatura #{{ fatura_selecionada.0 }}</h2>
+            <p style="color: var(--text-sub); font-size: 0.88rem;">
+                Cliente: <strong>{{ fatura_selecionada.3 }}</strong> &middot; Data: {{ fatura_selecionada.1 }} &middot;
+                Total (c/ IVA): <strong style="color: var(--success);">{{ fatura_selecionada.2 }} €</strong>
+            </p>
+        </div>
+        <div style="display: flex; gap: 0.6rem;">
+            <a href="{% url 'exportar_fatura' fatura_selecionada.0 %}" class="btn-primary">Exportar JSON</a>
+            <a href="{% url 'faturas' %}" class="btn-ghost">Fechar Detalhe</a>
+        </div>
     </div>
-    <p class="muted-copy" style="margin-top: 1rem;">A base de dados tem a rotina <code>inserir_fatura_cliente</code>, que recebe cliente, serviço, veículo e valor total. Porém, a aplicação ainda não a chama: não há emissão automática, cálculo das linhas nem criação de documento PDF. Para emitir faturas pelo site, falta construir esse fluxo e calcular o total do serviço.</p>
-</div>
-<div class="card">
-    <h2>Faturas registadas</h2>
-    <div class="table-responsive">
+
+    <div class="table-wrap">
         <table>
-            <thead><tr><th>ID Fatura</th><th>Data de Emissão</th><th>Valor Total</th><th>ID Cliente</th></tr></thead>
+            <thead>
+                <tr>
+                    <th>Linha</th>
+                    <th>Tipo</th>
+                    <th>Referência</th>
+                    <th>Descrição</th>
+                    <th>Qtd.</th>
+                    <th>Preço Unit. (s/ IVA)</th>
+                    <th>IVA</th>
+                    <th>Subtotal (c/ IVA)</th>
+                </tr>
+            </thead>
             <tbody>
-                {% for f in faturas %}
-                <tr><td>#{{ f.0 }}</td><td>{{ f.1 }}</td><td><strong style="color:var(--success);">{{ f.2 }} €</strong></td><td>{{ f.3 }}</td></tr>
+                {% for l in linhas_fatura %}
+                <tr>
+                    <td class="nowrap">#{{ l.0 }}</td>
+                    <td class="nowrap"><span class="status-badge">{{ l.2 }}</span></td>
+                    <td class="nowrap"><code>{{ l.3 }}</code></td>
+                    <td><strong>{{ l.4 }}</strong></td>
+                    <td class="nowrap">{{ l.5 }}</td>
+                    <td class="nowrap">{{ l.6 }} €</td>
+                    <td class="nowrap">{{ l.7 }}%</td>
+                    <td class="nowrap"><strong style="color: var(--success);">{{ l.8|floatformat:2 }} €</strong></td>
+                </tr>
                 {% empty %}
-                <tr><td colspan="4" style="text-align:center; color:var(--text-muted);">Nenhuma fatura emitida.</td></tr>
+                <tr>
+                    <td colspan="8" style="text-align: center; color: var(--text-muted); padding: 1.5rem;">Esta fatura não tem linhas de detalhe registadas.</td>
+                </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
-</div>
+</section>
+{% endif %}
+
+<section class="panel">
+    <div style="margin-bottom: 0.85rem;">
+        <h2>{% if perfil_atual == 'cliente' %}As Minhas Faturas e Compras{% else %}Faturas Registadas{% endif %}</h2>
+        <p style="color: var(--text-sub); font-size: 0.86rem; margin-top: 0.2rem;">
+            Nesta listagem é aplicado o índice <strong>B-Tree</strong> em <code>fatura_cliente(data_emissao)</code> para filtragem rápida por intervalo de datas (<code>BETWEEN</code>). Clique em <strong>Ver Detalhes</strong> para consultar cada linha (veículo, peças ou serviço/tuning).
+        </p>
+    </div>
+
+    <form method="get" style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: end; margin: 1rem 0;">
+        <div>
+            <label for="f_inicio" style="font-size: 0.78rem; color: var(--text-sub); display: block;">Data início (B-Tree)</label>
+            <input type="date" id="f_inicio" name="data_inicio" value="{{ data_inicio }}" style="padding: 0.42rem 0.65rem;">
+        </div>
+        <div>
+            <label for="f_fim" style="font-size: 0.78rem; color: var(--text-sub); display: block;">Data fim</label>
+            <input type="date" id="f_fim" name="data_fim" value="{{ data_fim }}" style="padding: 0.42rem 0.65rem;">
+        </div>
+        <div style="display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap;">
+            <button type="submit" name="indices" value="com" class="{% if modo_indices != 'sem' %}btn-primary{% else %}btn-ghost{% endif %}">
+                Filtrar Com Índices
+            </button>
+            <button type="submit" name="indices" value="sem" class="{% if modo_indices == 'sem' %}btn-primary{% else %}btn-ghost{% endif %}">
+                Filtrar Sem Índices
+            </button>
+            {% if data_inicio and data_fim %}
+            <a href="{% url 'faturas' %}" class="btn-ghost">Limpar</a>
+            {% endif %}
+        </div>
+    </form>
+
+    {% if pesquisa_resultado %}
+    <div style="background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 0.85rem 1rem; margin-bottom: 1rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+            <span style="font-size: 0.86rem;">
+                <strong>{{ pesquisa_resultado.descricao }}</strong>
+                ({% if pesquisa_resultado.usar_indices %}Modo Com Índices{% else %}Modo Sem Índices{% endif %})
+            </span>
+            <span style="font-size: 0.9rem; font-weight: 800; color: var(--accent);">
+                {{ pesquisa_resultado.tempo_ms }} ms &middot; {{ pesquisa_resultado.total_linhas }} resultado(s)
+            </span>
+        </div>
+        <details style="margin-top: 0.5rem;">
+            <summary style="cursor: pointer; font-size: 0.8rem; color: var(--text-sub);">Ver plano EXPLAIN (ANALYZE, BUFFERS)</summary>
+            <pre style="margin-top: 0.5rem; font-size: 0.76rem; color: #cbd5e1; white-space: pre-wrap;">{{ pesquisa_resultado.plano }}</pre>
+        </details>
+    </div>
+    {% endif %}
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID Fatura</th>
+                    <th>Data de Emissão</th>
+                    <th>Valor Total</th>
+                    <th>Cliente</th>
+                    <th>Ações</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for f in faturas %}
+                <tr>
+                    <td class="nowrap"><strong>#{{ f.0 }}</strong></td>
+                    <td class="nowrap">{{ f.1 }}</td>
+                    <td class="nowrap"><strong style="color:var(--success);">{{ f.2 }} €</strong></td>
+                    <td>{{ f.3 }}</td>
+                    <td class="nowrap">
+                        <div style="display: flex; gap: 0.45rem; justify-content: center;">
+                            <a href="?detalhe={{ f.0 }}" class="btn-primary" style="padding: 0.32rem 0.65rem; font-size: 0.8rem;">Ver Detalhes</a>
+                            <a href="{% url 'exportar_fatura' f.0 %}" class="btn-ghost" style="padding: 0.32rem 0.65rem; font-size: 0.8rem;">JSON</a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding: 2rem;">Nenhuma fatura emitida.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
 {% endblock %}

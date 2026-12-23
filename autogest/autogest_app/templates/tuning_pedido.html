@@ -3,57 +3,287 @@
 {% block title %}AutoGest — Pedido de Projeto Tuning{% endblock %}
 {% block extra_css %}
 <style>
-    .tuning-request-page { position: relative; isolation: isolate; overflow: hidden; min-height: 700px; padding: clamp(1.25rem, 5vw, 4rem); border-radius: 24px; background: linear-gradient(120deg, rgba(15, 23, 42, 0.92), rgba(15, 23, 42, 0.6)), url("{% static 'autogest_app/images/gtr-depois.png' %}") center 48% / cover no-repeat; }
-    .tuning-request-page::before { position: absolute; z-index: -1; inset: 0; background: radial-gradient(circle at 85% 12%, rgba(249, 115, 22, 0.25), transparent 30%); content: ""; }
-    .tuning-request-wrap { width: min(100%, 900px); margin: 0 auto; }
-    .tuning-request-back { display: inline-flex; align-items: center; gap: 0.5rem; margin-bottom: 1.25rem; color: #fff; font-weight: 600; text-decoration: none; }
-    .tuning-request-back:hover { color: #fdba74; }
-    .tuning-request-card { padding: clamp(1.5rem, 4vw, 3rem); border: 1px solid rgba(255, 255, 255, 0.72); border-radius: 20px; background: rgba(255, 255, 255, 0.97); box-shadow: 0 30px 90px rgba(2, 6, 23, 0.42); backdrop-filter: blur(12px); }
-    .tuning-request-heading { margin-bottom: 2rem; }
-    .tuning-request-kicker { color: var(--accent); font-size: 0.76rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
-    .tuning-request-heading h1 { margin: 0.4rem 0 0.6rem; color: var(--primary); font-size: clamp(1.8rem, 4vw, 2.7rem); line-height: 1.15; }
-    .tuning-request-heading p { max-width: 650px; color: var(--text-muted); }
-    .tuning-request-steps { display: flex; gap: 0.6rem; margin-top: 1.25rem; }
-    .tuning-request-steps span { width: 42px; height: 4px; border-radius: 999px; background: #e2e8f0; }
-    .tuning-request-steps span:first-child { background: var(--accent); }
-    .tuning-request-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.25rem; }
-    .tuning-request-fields p:has(textarea) { grid-column: 1 / -1; }
-    .tuning-request-fields textarea { min-height: 145px; resize: vertical; }
-    .tuning-request-fields input, .tuning-request-fields select, .tuning-request-fields textarea { background-color: #f8fafc; }
-    .tuning-request-note { display: flex; gap: 0.75rem; margin-top: 1rem; padding: 0.9rem 1rem; border-radius: 10px; background: #fff7ed; color: #9a3412; font-size: 0.9rem; }
-    .tuning-request-submit { width: 100%; margin-top: 1.5rem; padding-block: 0.95rem; }
+    .tuning-request-page {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        padding: clamp(1.25rem, 4vw, 2.75rem);
+        border-radius: var(--radius);
+        border: 1px solid var(--border-subtle);
+        background:
+            linear-gradient(125deg, rgba(7, 11, 20, 0.94), rgba(15, 23, 42, 0.86)),
+            url("{% static 'autogest_app/images/gtr-depois.jpg' %}") center 55% / cover no-repeat;
+        box-shadow: var(--shadow-card);
+    }
+
+    .tuning-request-wrap {
+        width: min(100%, 880px);
+        margin: 0 auto;
+    }
+
+    .tuning-request-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 1.15rem;
+        color: #e2e8f0;
+        font-weight: 600;
+        text-decoration: none;
+    }
+
+    .tuning-request-back:hover {
+        color: var(--accent);
+    }
+
+    .tuning-request-card {
+        padding: clamp(1.5rem, 3.5vw, 2.5rem);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius);
+        background: rgba(17, 24, 39, 0.95);
+        box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65);
+        backdrop-filter: blur(12px);
+    }
+
+    .tuning-request-heading {
+        margin-bottom: 1.75rem;
+    }
+
+    .tuning-request-kicker {
+        color: var(--accent);
+        font-size: 0.76rem;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+    }
+
+    .tuning-request-heading h1 {
+        margin: 0.4rem 0 0.55rem;
+        color: var(--text-main);
+        font-size: clamp(1.6rem, 3.5vw, 2.25rem);
+        line-height: 1.15;
+    }
+
+    .tuning-request-heading p {
+        max-width: 650px;
+        color: var(--text-sub);
+        font-size: 0.94rem;
+    }
+
+    .tuning-request-fields {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0 1.25rem;
+    }
+
+    .tuning-request-fields p:has(textarea) {
+        grid-column: 1 / -1;
+    }
+
+    .tuning-request-fields textarea {
+        min-height: 135px;
+        resize: vertical;
+    }
+
+    .tuning-request-fields input[readonly] {
+        opacity: 0.75;
+        cursor: not-allowed;
+        border-color: rgba(249, 115, 22, 0.35);
+    }
+
+    .tuning-request-note {
+        display: flex;
+        gap: 0.75rem;
+        align-items: center;
+        margin-top: 0.75rem;
+        padding: 0.85rem 1rem;
+        border-radius: 10px;
+        background: rgba(249, 115, 22, 0.12);
+        border: 1px solid rgba(249, 115, 22, 0.3);
+        color: #fdba74;
+        font-size: 0.88rem;
+    }
+
     @media (max-width: 640px) {
-        .tuning-request-page { min-height: auto; padding: 1rem; border-radius: 16px; }
-        .tuning-request-fields { grid-template-columns: minmax(0, 1fr); }
-        .tuning-request-fields p:has(textarea) { grid-column: auto; }
+        .tuning-request-fields {
+            grid-template-columns: minmax(0, 1fr);
+        }
+        .tuning-request-fields p:has(textarea) {
+            grid-column: auto;
+        }
     }
 </style>
 {% endblock %}
 {% block content %}
 <section class="tuning-request-page">
     <div class="tuning-request-wrap">
-        <a href="{% url 'tuning' %}" class="tuning-request-back">&larr; Voltar à galeria</a>
+        <a href="{% url 'tuning' %}" class="tuning-request-back">&larr; Voltar à galeria e projetos</a>
         <div class="tuning-request-card">
             <header class="tuning-request-heading">
-                <span class="tuning-request-kicker">AutoGest · Projeto personalizado</span>
-                <h1>Descreve a tua ideia</h1>
-                <p>Partilha o veículo, os teus objetivos e as alterações que tens em mente. A equipa técnica irá analisar a viabilidade e entrar em contacto contigo.</p>
-                <div class="tuning-request-steps" aria-label="Etapa 1 de 2">
-                    <span></span><span></span>
-                </div>
+                <span class="tuning-request-kicker">AutoGest &middot; Projeto Personalizado (MongoDB)</span>
+                <h1>Pedir Projeto de Tuning</h1>
+                <p>Partilhe os seus objetivos e alterações pretendidas. O pedido fica registado em <code>projetos_tuning</code> com o estado <strong>Pedido em Análise</strong> para a equipa técnica.</p>
             </header>
             <form method="post">
                 {% csrf_token %}
+                {% if veiculo_fixo %}
+                <input type="hidden" name="veiculo_fixo" value="{{ veiculo_fixo }}">
+                {% endif %}
                 <div class="tuning-request-fields">
-                    {{ form.as_p }}
+                    {% if perfil_atual == 'cliente' %}
+                        <p>
+                            <label>Cliente:</label>
+                            <input type="text" value="{{ utilizador_nome }} (ID #{{ utilizador_id_cliente }})" readonly>
+                        </p>
+                        <p>
+                            <label for="selectVeiculoTuning">Veículo:</label>
+                            {% if veiculo_fixo %}
+                                <select id="selectVeiculoTuning" disabled>
+                                    {% for mv in meus_veiculos %}
+                                    {% if mv.0 == veiculo_fixo %}
+                                    <option selected>#{{ mv.0 }} — {{ mv.3 }} {{ mv.4 }} ({{ mv.1 }})</option>
+                                    {% endif %}
+                                    {% endfor %}
+                                </select>
+                            {% else %}
+                                <select name="veiculo_escolha" id="selectVeiculoTuning" required>
+                                    {% for mv in meus_veiculos %}
+                                    <option value="{{ mv.0 }}">
+                                        #{{ mv.0 }} — {{ mv.3 }} {{ mv.4 }} ({{ mv.1 }}) [{{ mv.8 }}]
+                                    </option>
+                                    {% endfor %}
+                                    <option value="outro" {% if not meus_veiculos %}selected{% endif %}>
+                                        Outro (Registar novo veículo externo)
+                                    </option>
+                                </select>
+                            {% endif %}
+                        </p>
+                        <div id="blocoVeiculoExternoTuning" style="display: none; grid-column: 1 / -1; padding: 1rem; margin-bottom: 1rem; border-radius: 10px; background: var(--bg-card-2); border: 1px solid var(--border-subtle);">
+                            <p style="font-size: 0.85rem; color: var(--accent); font-weight: 700; margin-bottom: 0.75rem;">Dados do Novo Veículo Externo (será registado como Cliente Exterior)</p>
+                            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 1rem;">
+                                <p><label>Matrícula:</label><input type="text" name="ext_matricula" minlength="8" maxlength="8" placeholder="Ex.: AA-00-AA"></p>
+                                <p><label>VIN (17 caracteres):</label><input type="text" name="ext_vin" minlength="17" maxlength="17" placeholder="17 caracteres sem I/O/Q"></p>
+                                <p><label>Marca:</label><input type="text" name="ext_marca" placeholder="Ex.: BMW"></p>
+                                <p><label>Modelo:</label><input type="text" name="ext_modelo" placeholder="Ex.: Série 3"></p>
+                                <p><label>Ano de fabrico:</label><input type="number" name="ext_ano" min="1886" max="2027" placeholder="Ex.: 2020"></p>
+                                <p><label>Combustível:</label><input type="text" name="ext_combustivel" placeholder="Ex.: Gasolina"></p>
+                            </div>
+                        </div>
+                        <p>{{ form.tipo_projeto.label_tag }} {{ form.tipo_projeto }}</p>
+                        <p>{{ form.objetivo.label_tag }} {{ form.objetivo }}</p>
+                        <p>{{ form.uso_previsto.label_tag }} {{ form.uso_previsto }}</p>
+                        <p>{{ form.orcamento_estimado.label_tag }} {{ form.orcamento_estimado }}</p>
+                        <p>{{ form.data_preferencia.label_tag }} {{ form.data_preferencia }}</p>
+                        <p>{{ form.alteracoes_desejadas.label_tag }} {{ form.alteracoes_desejadas }}</p>
+                    {% else %}
+                        <p>
+                            {{ form.id_cliente.label_tag }}
+                            {{ form.id_cliente }}
+                            <small id="infoClienteTuning" style="display: none; margin-top: 0.3rem; font-size: 0.82rem;"></small>
+                        </p>
+                        <p>
+                            <label for="selectVeiculoTuningAdmin">Veículo do Cliente:</label>
+                            <select id="selectVeiculoTuningAdmin" style="display: none; margin-bottom: 0.4rem;"></select>
+                            {{ form.id_veiculo }}
+                        </p>
+                        <p>{{ form.tipo_projeto.label_tag }} {{ form.tipo_projeto }}</p>
+                        <p>{{ form.objetivo.label_tag }} {{ form.objetivo }}</p>
+                        <p>{{ form.uso_previsto.label_tag }} {{ form.uso_previsto }}</p>
+                        <p>{{ form.orcamento_estimado.label_tag }} {{ form.orcamento_estimado }}</p>
+                        <p>{{ form.data_preferencia.label_tag }} {{ form.data_preferencia }}</p>
+                        <p>{{ form.alteracoes_desejadas.label_tag }} {{ form.alteracoes_desejadas }}</p>
+                    {% endif %}
                 </div>
                 <div class="tuning-request-note">
-                    <span aria-hidden="true">ⓘ</span>
-                    <span>O pedido será registado como pendente até ser avaliado por um colaborador.</span>
+                    <span aria-hidden="true">&#9432;</span>
+                    <span><strong>Stages de Preparação:</strong> <em>Stage 1</em> (apenas software/ECU), <em>Stage 2</em> (software + admissão/escape), <em>Full Build</em> (mecânica completa + turbo/suspensão).</span>
                 </div>
-                <button type="submit" class="btn tuning-request-submit">Enviar ideia para análise</button>
+                <button type="submit" class="btn-primary" style="width: 100%; margin-top: 1.25rem;">Enviar Pedido para Análise</button>
             </form>
         </div>
     </div>
 </section>
+{% endblock %}
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const sel = document.getElementById('selectVeiculoTuning');
+        const bloco = document.getElementById('blocoVeiculoExternoTuning');
+        if (sel && bloco && !sel.disabled) {
+            function toggleOutro() {
+                const isOutro = sel.value === 'outro';
+                bloco.style.display = isOutro ? 'block' : 'none';
+                bloco.querySelectorAll('input').forEach((inp) => {
+                    inp.required = isOutro;
+                });
+            }
+            sel.addEventListener('change', toggleOutro);
+            toggleOutro();
+        }
+
+        const inpIdCli = document.getElementById('id_id_cliente');
+        const infoCli = document.getElementById('infoClienteTuning');
+        const selVeicAdm = document.getElementById('selectVeiculoTuningAdmin');
+        const inpIdVeic = document.getElementById('id_id_veiculo');
+        if (inpIdCli && selVeicAdm && inpIdVeic) {
+            let timerCli = null;
+            async function carregarClienteVeiculos() {
+                const val = inpIdCli.value.trim();
+                if (!val) {
+                    infoCli.style.display = 'none';
+                    selVeicAdm.style.display = 'none';
+                    inpIdVeic.style.display = '';
+                    return;
+                }
+                try {
+                    const resp = await fetch("{% url 'cliente_veiculos_api' %}?id_cliente=" + encodeURIComponent(val));
+                    const data = await resp.json();
+                    infoCli.style.display = 'block';
+                    if (!data.existe) {
+                        infoCli.style.color = '#fca5a5';
+                        infoCli.textContent = 'Cliente #' + val + ' não encontrado na base de dados.';
+                        selVeicAdm.style.display = 'none';
+                        inpIdVeic.style.display = '';
+                        inpIdVeic.value = '';
+                        return;
+                    }
+                    infoCli.style.color = '#4ade80';
+                    infoCli.textContent = 'Cliente: ' + data.nome + ' (NIF ' + data.nif + ')';
+                    selVeicAdm.innerHTML = '';
+                    if (data.veiculos.length === 0) {
+                        const opt = document.createElement('option');
+                        opt.value = '';
+                        opt.textContent = 'Este cliente não tem veículos registados';
+                        selVeicAdm.appendChild(opt);
+                        selVeicAdm.style.display = 'block';
+                        inpIdVeic.style.display = 'none';
+                        inpIdVeic.value = '';
+                    } else {
+                        data.veiculos.forEach((v) => {
+                            const opt = document.createElement('option');
+                            opt.value = v.id;
+                            opt.textContent = v.label;
+                            selVeicAdm.appendChild(opt);
+                        });
+                        selVeicAdm.style.display = 'block';
+                        inpIdVeic.style.display = 'none';
+                        inpIdVeic.value = data.veiculos[0].id;
+                    }
+                } catch (e) {
+                    infoCli.style.display = 'none';
+                }
+            }
+
+            selVeicAdm.addEventListener('change', function () {
+                inpIdVeic.value = selVeicAdm.value;
+            });
+
+            inpIdCli.addEventListener('input', function () {
+                clearTimeout(timerCli);
+                timerCli = setTimeout(carregarClienteVeiculos, 350);
+            });
+            inpIdCli.addEventListener('blur', carregarClienteVeiculos);
+            if (inpIdCli.value) carregarClienteVeiculos();
+        }
+    });
+</script>
 {% endblock %}

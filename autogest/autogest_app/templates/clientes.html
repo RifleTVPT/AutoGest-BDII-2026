@@ -1,56 +1,175 @@
 {% extends "base_generic.html" %}
 {% block content %}
-<div class="management-layout">
-    
-    <!-- Formulário de Registo (Create) -->
-    <div class="card">
-        <h2>Registar Novo Cliente</h2>
-        <form method="post">
-            {% csrf_token %}
-            {{ form.as_p }}
-            <button type="submit" class="btn" style="width: 100%; margin-top: 1rem;">Registar Cliente</button>
-        </form>
+<!-- Filtros de Listagem + Comparação Com Índices vs. Sem Índices -->
+<section class="panel" style="margin-bottom: 1.5rem;">
+    <div style="margin-bottom: 0.85rem;">
+        <h3>Pesquisa &amp; Filtros de Clientes</h3>
+        <p style="color: var(--text-sub); font-size: 0.86rem; margin-top: 0.2rem;">
+            Nesta listagem são aplicados os índices: <strong>HASH</strong> em <code>cliente(nif)</code> para pesquisa exata por NIF e <strong>B-Tree</strong> em <code>cliente(nome)</code> para pesquisa por prefixo/intervalo alfabético.
+        </p>
     </div>
 
-    <!-- Tabela de Listagem e Remoção (Read & Delete) -->
-    <div class="card">
+    <form method="get" style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: end;">
+        <div>
+            <label for="q_nif" style="font-size: 0.78rem; color: var(--text-sub); display: block;">NIF exato (= HASH)</label>
+            <input type="text" id="q_nif" name="nif" value="{{ q_nif }}" placeholder="Ex.: 200002500" style="padding: 0.45rem 0.7rem;">
+        </div>
+        <div>
+            <label for="q_nome" style="font-size: 0.78rem; color: var(--text-sub); display: block;">Prefixo Nome (B-Tree)</label>
+            <input type="text" id="q_nome" name="nome" value="{{ q_nome }}" placeholder="Ex.: André" style="padding: 0.45rem 0.7rem;">
+        </div>
+        <div style="display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap;">
+            <button type="submit" name="indices" value="com" class="{% if modo_indices != 'sem' %}btn-primary{% else %}btn-ghost{% endif %}">
+                Filtrar Com Índices
+            </button>
+            <button type="submit" name="indices" value="sem" class="{% if modo_indices == 'sem' %}btn-primary{% else %}btn-ghost{% endif %}">
+                Filtrar Sem Índices
+            </button>
+            {% if q_nif or q_nome %}
+            <a href="{% url 'clientes' %}" class="btn-ghost">Limpar</a>
+            {% endif %}
+        </div>
+    </form>
+
+    {% if pesquisa_resultado %}
+    <div style="background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 0.85rem 1rem; margin-top: 1rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+            <span style="font-size: 0.86rem;">
+                <strong>{{ pesquisa_resultado.descricao }}</strong>
+                ({% if pesquisa_resultado.usar_indices %}Modo Com Índices{% else %}Modo Sem Índices — Seq Scan forçado{% endif %})
+            </span>
+            <span style="font-size: 0.9rem; font-weight: 800; color: var(--accent);">
+                {{ pesquisa_resultado.tempo_ms }} ms &middot; {{ pesquisa_resultado.total_linhas }} resultado(s)
+            </span>
+        </div>
+        <details style="margin-top: 0.5rem;">
+            <summary style="cursor: pointer; font-size: 0.8rem; color: var(--text-sub);">Ver plano EXPLAIN (ANALYZE, BUFFERS)</summary>
+            <pre style="margin-top: 0.5rem; font-size: 0.76rem; color: #cbd5e1; white-space: pre-wrap;">{{ pesquisa_resultado.plano }}</pre>
+        </details>
+    </div>
+    {% endif %}
+</section>
+
+<!-- Tabela de Listagem (e Modal de Registo apenas para Comercial/Admin) -->
+<section class="panel">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem;">
         <h2>Clientes Registados no Sistema</h2>
-        <div class="table-responsive">
-            <table>
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Nome</th>
-                        <th>NIF</th>
-                        <th>Telemóvel</th>
-                        <th>Email</th>
-                        <th>Ações</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for cliente in clientes %}
-                    <tr>
-                        <td><strong>#{{ cliente.0 }}</strong></td>
-                        <td>{{ cliente.1 }}</td>
-                        <td>{{ cliente.2 }}</td>
-                        <td>{{ cliente.3 }}</td>
-                        <td>{{ cliente.4 }}</td>
-                        <td>
+        {% if perfil_atual == 'comercial' or perfil_atual == 'admin' %}
+        <button type="button" class="btn-primary" onclick="document.getElementById('modalRegistoCliente').classList.add('active')">
+            + Registar Novo Cliente
+        </button>
+        {% endif %}
+    </div>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nome</th>
+                    <th>NIF</th>
+                    <th>Telemóvel</th>
+                    <th>Email</th>
+                    <th>Username</th>
+                    {% if perfil_atual == 'comercial' or perfil_atual == 'admin' %}
+                    <th>Ações</th>
+                    {% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for cliente in clientes %}
+                <tr>
+                    <td class="nowrap"><strong>#{{ cliente.0 }}</strong></td>
+                    <td>{{ cliente.1 }}</td>
+                    <td class="nowrap"><code>{{ cliente.2 }}</code></td>
+                    <td class="nowrap">{{ cliente.3 }}</td>
+                    <td>{{ cliente.4 }}</td>
+                    <td class="nowrap">
+                        {% if cliente.5 %}
+                        <code>{{ cliente.5 }}</code>
+                        {% else %}
+                        <span style="color: var(--text-sub); font-size: 0.8rem;">Sem conta</span>
+                        {% endif %}
+                    </td>
+                    {% if perfil_atual == 'comercial' or perfil_atual == 'admin' %}
+                    <td class="nowrap">
+                        <div style="display: inline-flex; gap: 0.4rem; align-items: center;">
+                            <a href="{% url 'editar_cliente' cliente.0 %}" class="btn-ghost" style="padding: 0.3rem 0.65rem; font-size: 0.8rem;">Editar</a>
                             <form method="post" action="{% url 'eliminar_cliente' cliente.0 %}" onsubmit="return confirm('Tem a certeza que pretende eliminar este cliente?');">
                                 {% csrf_token %}
-                                <button type="submit" class="btn btn-danger" style="padding: 0.3rem 0.6rem; font-size: 0.8rem;">Remover</button>
+                                <button type="submit" class="btn-danger" style="padding: 0.3rem 0.65rem; font-size: 0.8rem;">Remover</button>
                             </form>
-                        </td>
-                    </tr>
-                    {% empty %}
-                    <tr>
-                        <td colspan="6" style="text-align: center; color: var(--text-muted); padding: 2rem;">Nenhum cliente registado atualmente.</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
+                        </div>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="{% if perfil_atual == 'comercial' or perfil_atual == 'admin' %}7{% else %}6{% endif %}"
+                        style="text-align: center; color: var(--text-muted); padding: 2rem;">Nenhum cliente registado atualmente.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
     </div>
+</section>
 
+{% if perfil_atual == 'comercial' or perfil_atual == 'admin' %}
+<div id="modalRegistoCliente" class="modal-overlay{% if form.errors or erro %} active{% endif %}" role="dialog" aria-modal="true">
+    <div class="modal-card modal-card-wide">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+            <h3 style="margin: 0;">Registar Novo Cliente</h3>
+            <button type="button" class="btn-ghost" style="padding: 0.35rem 0.75rem;"
+                onclick="document.getElementById('modalRegistoCliente').classList.remove('active')">Fechar</button>
+        </div>
+        <form method="post">
+            {% csrf_token %}
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.85rem;">
+                {{ form.as_p }}
+            </div>
+            <button type="submit" class="btn-primary" style="width: 100%; margin-top: 1.25rem;">Registar Cliente</button>
+        </form>
+    </div>
 </div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function () {
+        const inpNif = document.getElementById('q_nif');
+        const inpNome = document.getElementById('q_nome');
+        const tbody = document.querySelector('.table-wrap tbody');
+        if (!inpNif || !inpNome || !tbody) return;
+
+        const cache = Array.from(tbody.querySelectorAll('tr')).map((tr) => {
+            const cells = tr.querySelectorAll('td');
+            if (cells.length < 3) return null;
+            return {
+                tr,
+                nome: cells[1].textContent.toLowerCase(),
+                nif: cells[2].textContent.toLowerCase(),
+            };
+        }).filter(Boolean);
+
+        let timer = null;
+        function filtrarEmTempoReal() {
+            const nif = inpNif.value.trim().toLowerCase();
+            const nome = inpNome.value.trim().toLowerCase();
+            for (let i = 0; i < cache.length; i++) {
+                const item = cache[i];
+                const visivel = (!nif || item.nif.includes(nif)) && (!nome || item.nome.includes(nome));
+                item.tr.style.display = visivel ? '' : 'none';
+            }
+        }
+
+        function agendar() {
+            clearTimeout(timer);
+            timer = setTimeout(filtrarEmTempoReal, 180);
+        }
+
+        inpNif.addEventListener('input', agendar);
+        inpNome.addEventListener('input', agendar);
+    })();
+</script>
 {% endblock %}

@@ -1,7 +1,8 @@
 {% extends "base_generic.html" %}
 {% block title %}AutoGest — Intercâmbio JSON (PostgreSQL ↔ MongoDB){% endblock %}
 {% block content %}
-<div class="management-layout">
+<div class="management-layout" {% if perfil_atual != 'admin' and perfil_atual != 'comercial' %}style="grid-template-columns: 1fr;"{% endif %}>
+    {% if perfil_atual == 'admin' or perfil_atual == 'comercial' %}
     <div class="panel">
         <h2>Importar Peças via JSON</h2>
         <p style="color: var(--text-sub); font-size: 0.9rem; margin-bottom: 1rem;">
@@ -23,6 +24,7 @@
             <button type="submit" class="btn-primary" style="width: 100%;">Importar para PostgreSQL</button>
         </form>
     </div>
+    {% endif %}
 
     <div class="panel">
         <h2>Exportar Faturas para JSON &amp; MongoDB</h2>
