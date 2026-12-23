@@ -1,8 +1,9 @@
 -- A) VISTAS SIMPLES OPERACIONAIS
 CREATE OR REPLACE VIEW listar_clientes AS
-SELECT id_cliente, nome, nif, telemovel, email
-FROM cliente
-ORDER BY id_cliente DESC;
+SELECT c.id_cliente, c.nome, c.nif, c.telemovel, c.email, u.username
+FROM cliente c
+LEFT JOIN utilizador_app u ON c.id_cliente = u.id_cliente
+ORDER BY c.id_cliente DESC;
 
 CREATE OR REPLACE VIEW listar_veiculos AS
 SELECT
@@ -48,7 +49,9 @@ SELECT
     c.nome AS cliente_nome,
     c.nif AS cliente_nif,
     v.matricula AS veiculo_matricula,
-    v.marca || ' ' || v.modelo AS veiculo_desc
+    v.marca || ' ' || v.modelo AS veiculo_desc,
+    so.id_cliente,
+    so.id_veiculo
 FROM servico_oficina so
 JOIN cliente c ON so.id_cliente = c.id_cliente
 JOIN veiculo v ON so.id_veiculo = v.id_veiculo
@@ -70,10 +73,26 @@ SELECT
     ff.num_fatura_origem,
     ff.data_recepcao,
     ff.valor_total_fornecedor,
-    f.nome_empresa AS fornecedor_nome
+    f.nome_empresa AS fornecedor_nome,
+    ff.id_fornecedor
 FROM fatura_fornecedor ff
 JOIN fornecedor f ON ff.id_fornecedor = f.id_fornecedor
-ORDER BY ff.data_recepcao DESC;
+ORDER BY ff.id_fatura_fornecedor DESC;
+
+CREATE OR REPLACE VIEW listar_linhas_fatura_fornecedor AS
+SELECT
+    lff.id_linha_fornecedor,
+    lff.id_fatura_fornecedor,
+    lff.cod_peca,
+    cp.designacao,
+    lff.quantidade_comprada,
+    lff.preco_custo_unitario,
+    lff.taxa_iva_aplicada,
+    ROUND(lff.quantidade_comprada * lff.preco_custo_unitario, 2) AS subtotal_com_iva,
+    cp.preco_unitario AS preco_revenda
+FROM linha_fatura_fornecedor lff
+JOIN componente_peca cp ON lff.cod_peca = cp.cod_peca
+ORDER BY lff.id_linha_fornecedor ASC;
 
 CREATE OR REPLACE VIEW listar_faturas_cliente AS
 SELECT
@@ -81,7 +100,8 @@ SELECT
     fc.data_emissao,
     fc.valor_total,
     c.nome AS cliente_nome,
-    c.nif AS cliente_nif
+    c.nif AS cliente_nif,
+    fc.id_cliente
 FROM fatura_cliente fc
 JOIN cliente c ON fc.id_cliente = c.id_cliente
 ORDER BY fc.num_fatura DESC;
@@ -106,10 +126,10 @@ SELECT
     CASE
         WHEN lfc.cod_peca IS NOT NULL THEN 'Peça/Componente'
         WHEN lfc.id_veiculo IS NOT NULL THEN 'Veículo'
-        WHEN lfc.id_servico IS NOT NULL THEN 'Serviço Oficina'
+        WHEN lfc.id_servico IS NOT NULL THEN 'Mão de Obra'
     END AS tipo_item,
     COALESCE(lfc.cod_peca, CAST(lfc.id_veiculo AS VARCHAR), CAST(lfc.id_servico AS VARCHAR)) AS referencia_item,
-    COALESCE(cp.designacao, v.marca || ' ' || v.modelo || ' (' || v.matricula || ')', so.tipo_servico || ' #' || so.id_servico) AS descricao_item,
+    COALESCE(cp.designacao, v.marca || ' ' || v.modelo || ' (' || v.matricula || ')', 'Mão de Obra — ' || so.tipo_servico || ' #' || so.id_servico) AS descricao_item,
     lfc.quantidade,
     lfc.preco_aplicado_linha,
     lfc.taxa_iva_aplicada,
@@ -134,9 +154,13 @@ LEFT JOIN (
            SUM(quantidade) AS qtd_vendida,
            SUM(quantidade * preco_aplicado_linha) AS receita_sem_iva,
            SUM(quantidade * preco_aplicado_linha * (1 + taxa_iva_aplicada / 100.0)) AS receita_com_iva
-    FROM linha_fatura_cliente
-    WHERE cod_peca IS NOT NULL
-    GROUP BY cod_peca
+    FROM linha_fatura_cliente lfc
+    WHERE lfc.cod_peca IS NOT NULL
+      AND NOT EXISTS (
+          SELECT 1 FROM linha_fatura_cliente l2
+          WHERE l2.num_fatura = lfc.num_fatura AND l2.id_servico IS NOT NULL
+      )
+    GROUP BY lfc.cod_peca
 ) v_direta ON cp.cod_peca = v_direta.cod_peca
 LEFT JOIN (
     SELECT cod_peca,

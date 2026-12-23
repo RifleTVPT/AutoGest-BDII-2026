@@ -71,6 +71,9 @@ BEGIN
         v_estados_v[1 + CAST(floor(random() * array_length(v_estados_v, 1)) AS INT)]
     FROM generate_series(1, v_num_veiculos) AS s;
 
+    UPDATE veiculo SET id_cliente = NULL WHERE estado = 'Disponível no Stand' AND id_cliente IS NOT NULL;
+    UPDATE veiculo SET id_cliente = 1 + CAST(floor(random() * v_num_clientes) AS INT) WHERE estado <> 'Disponível no Stand' AND id_cliente IS NULL;
+
     -- 4. Componentes / Peças
     INSERT INTO componente_peca (cod_peca, id_iva, designacao, categoria, preco_unitario, stock, stock_seguranca)
     SELECT
