@@ -1,0 +1,26 @@
+[
+    {
+        "cod_peca": "PC-90001",
+        "id_iva": 3,
+        "designacao": "Kit Admissão Direta Carbono",
+        "categoria": "Motor & Escape",
+        "preco_unitario": 249.90,
+        "stock": 12
+    },
+    {
+        "cod_peca": "PC-90002",
+        "id_iva": 3,
+        "designacao": "Discos Travão Ranhurados 345mm (Par)",
+        "categoria": "Travagem",
+        "preco_unitario": 310.00,
+        "stock": 8
+    },
+    {
+        "cod_peca": "PC-90003",
+        "id_iva": 3,
+        "designacao": "Intercooler Frontal Alumínio High-Flow",
+        "categoria": "Motor & Escape",
+        "preco_unitario": 480.00,
+        "stock": 5
+    }
+]

@@ -1,0 +1,26 @@
+[
+    {
+        "cod_peca": "PC-95004",
+        "id_iva": 3,
+        "designacao": "Radiador Óleo Alumínio Mishimoto 2",
+        "categoria": "Motor",
+        "preco_unitario": 275.50,
+        "stock": 14
+    },
+    {
+        "cod_peca": "PC-95005",
+        "id_iva": 3,
+        "designacao": "Barra Anti-Aproximação Dianteira Sparco 2",
+        "categoria": "Suspensão",
+        "preco_unitario": 165.00,
+        "stock": 9
+    },
+    {
+        "cod_peca": "PC-95006",
+        "id_iva": 3,
+        "designacao": "Valvulina Caixa Velocidades RedLine 75W90 2",
+        "categoria": "Filtros e Óleos",
+        "preco_unitario": 34.90,
+        "stock": 30
+    }
+]
